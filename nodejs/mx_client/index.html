@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+  <title>Mobix Clint</title>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+
+<body>
+
+  <!-- Başlık Çubuğu -->
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-dot"></div>
+      <span class="titlebar-title">Mobix Client</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="ctrl-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Tema değiştir"
+        style="font-size:14px;">☀️</button>
+      <button class="ctrl-btn" onclick="window.electronAPI.openSettings()" title="Ayarlar"
+        style="color: var(--accent); border-color: rgba(108,99,255,0.3);">⚙</button>
+      <button class="ctrl-btn" onclick="window.electronAPI.minimize()">─</button>
+      <button class="ctrl-btn" onclick="window.electronAPI.maximize()">□</button>
+      <button class="ctrl-btn close" onclick="window.electronAPI.kapat()">✕</button>
+    </div>
+  </div>
+
+  <!-- Ana Gövde -->
+  <div class="app-body">
+
+    <!-- Sol Panel -->
+    <div class="sidebar">
+
+      <!-- Sunucu Durumu -->
+      <div class="sidebar-section">
+        <div class="section-label">Sunucu Durumu</div>
+        <div class="server-status">
+          <div class="status-dot"></div>
+          <div class="status-info">
+            <div class="port">Çalışıyor</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bağlantılar -->
+      <div class="sidebar-section">
+        <div class="section-label">Bağlantılar (<span id="conn-count">0</span>)</div>
+      </div>
+      <div class="connections-list" id="connections-list">
+        <div style="font-size:10px; color: var(--text2); text-align:center; margin-top:20px;">
+          Henüz bağlantı yok
+        </div>
+      </div>
+
+      <!-- Web'e Mesaj Gönder -->
+      <div class="send-section">
+        <div class="section-label">Web'e Mesaj Gönder</div>
+        <input class="input-field" id="send-input" placeholder="Mesaj yazın..." />
+        <button class="send-btn" onclick="webeSend()">↗ Gönder</button>
+      </div>
+    </div>
+
+    <!-- Sağ Panel -->
+    <div class="main-panel">
+      <div class="panel-header">
+        <span class="panel-title">Veri Akışı</span>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="counter-badge" id="total-counter">0 paket</span>
+          <button class="clear-btn" onclick="temizle()">Temizle</button>
+        </div>
+      </div>
+
+      <div class="data-stream" id="data-stream">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">⚡</div>
+          <div class="empty-text">Veri bekleniyor...</div>
+          <div style="font-size:10px; color:var(--text2); margin-top:4px;">
+            Web sitenizden socket.emit('webden-veri', {...}) gönderin
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="assets/js/main.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,145 @@
+<div>
+    <Head title="Kasam"/>
+
+
+    <Toolbar class="mb-4 shrink-0 sticky top-0 lg:top-[-35px] z-10">
+        <template #start>
+            <div class="font-bold">
+                Kasam
+            </div>
+        </template>
+        <template #end>
+
+            <Button label="QRCode" :loading="loading.qrcode" icon="fa-thin fa-qrcode" severity="warn" class="mr-2" @click="dialog.qrcode = true"/>
+            <Button label="Secret Key" :loading="loading.qrcode" icon="fa-thin fa-key" severity="contrast" @click="dialog.secretkey = true"/>
+        </template>
+    </Toolbar>
+
+
+    <div>
+        <div>{{ scannedResult }}</div>
+        <div>Test : otpauth://totp/Dna.AuthServer:yucel@yucelyavuz.com.tr?secret=2ZPS4UUCEOFLDMFJW4AQ34VXZJXCPOLU&issuer=Dna.AuthServer&digits=6</div>
+        <div>Test Secret Key : 2zps 4uuc eofl dmfj w4aq 34vx zjxc polu</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div v-for="(item, index) in caseList.data" :key="index" class="bg-white border border-gray-300 rounded-lg p-3" >
+            <div class="flex items-start gap-4">
+                <Avatar :name="item.issuer" :size="130" gradient class="shrink-0" />
+
+                <div class="flex-1">
+                    <div class="font-bold">
+                        <i class="fa-light fa-user-shield mr-1"></i>
+                        {{ item.issuer }}
+                    </div>
+
+                    <div class="font-light mb-2">
+                        <i class="fa-thin fa-envelope mr-1"></i>
+                        {{ item.account }}
+                    </div>
+
+                    <div class="flex gap-4 mb-3">
+                        <div>
+                            <i class="fa-thin fa-input-numeric"></i>
+                            {{ item.digits }} Hane
+                        </div>
+
+                        <div>
+                            <i class="fa-thin fa-hourglass-clock"></i>
+                            {{ item.period }} sn
+                        </div>
+                    </div>
+
+                    <div class="shrink-0 text-end">
+                        <SplitButton label="Kod Üret" severity="contrast" @click="generateCode(item)" :model="processButton(item)" :pt="{
+                            pcMenu: {
+                                root: {
+                                    class: 'my-tiered-menu'
+                                }
+                            }
+                        }" />
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+
+    </div>
+
+    <Dialog v-model:visible="dialog.qrcode" modal header="QRCode Tarama" :style="{ width: '350px', height:'380px' }" :pt="{ content: { style: 'overflow: hidden;' } }" @show="onDialogShow"  @hide="onDialogHide">
+
+        <div v-if="loading.html5QrCode" class="bg-gray-100 w-[312px] h-[280px] flex flex-col items-center justify-center gap-3 rounded-lg">
+            <div class="text-center">
+                <div class="mb-2"><i class="fa-thin fa-circle-notch fa-spin text-[50px]"></i></div>
+                Yükleniyor.
+            </div>
+        </div>
+
+        <Select
+                v-model="selectedDeviceId"
+                :options="cameras"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="Kamera seçin"
+                class="w-full mb-3"
+                @change="switchCamera"
+        />
+
+        <video ref="videoRef" autoplay playsinline muted class="w-full rounded-lg mb-3"></video>
+
+        <Button
+                label="Fotoğraf Çek ve Oku"
+                :loading="capturing"
+                class="w-full"
+                @click="capturePhoto"
+        />
+
+        <div v-if="scannedResult" class="mt-3 p-2 bg-gray-100 rounded text-sm break-all">
+            {{ scannedResult }}
+        </div>
+    </Dialog>
+
+    <Dialog v-model:visible="dialog.secretkey" modal header="Secret Key" :style="{ width: '25rem'}">
+        <div class="mb-2">
+            <label class="block text-xs font-semibold text-slate-500 mb-2"><span class="text-red-500 mr-1">*</span>Hizmet Adı</label>
+            <InputText class="w-full" v-model="form.service" placeholder="Mobix Sistem, Google, Instagram, vb."/>
+        </div>
+        <div class="mb-2">
+            <label class="block text-xs font-semibold text-slate-500 mb-2"><span class="text-red-500 mr-1">*</span>Hesap Adı veya E-posta Adresi</label>
+            <InputText class="w-full" v-model="form.account" placeholder="info@mobixsys.com gibi"/>
+        </div>
+        <div class="mb-2">
+            <label class="block text-xs font-semibold text-slate-500 mb-2"><span class="text-red-500 mr-1">*</span>Gizli Anahtar (Secret Key)</label>
+            <InputText class="w-full" v-model="form.secret" placeholder="Servis sağlayıcısından alınan secret Key"/>
+        </div>
+        <div class="flex gap-4 w-full">
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-2"><span class="text-red-500 mr-1">*</span>Doğrulama Kodu Hane Sayısı</label>
+                <InputNumber v-model="form.digits" inputId="minmax-buttons" mode="decimal" showButtons :step="2" :min="6" :max="8" fluid />
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-2"><span class="text-red-500 mr-1">*</span>Kod Yenileme Süresi</label>
+                <InputNumber v-model="form.period" inputId="minmax-buttons" mode="decimal" showButtons :step="5" :min="15" :max="90" fluid />
+            </div>
+        </div>
+
+    </Dialog>
+
+    <Dialog v-model:visible="dialog.generatedcode" modal header="Oluşturulan Kod" :style="{ width: '25rem'}" @hide="resetGenerateCodeData()">
+        <div class="flex items-start gap-4 mb-4">
+            <Avatar :name="generateCodeData.issuer" :size="110" gradient class="shrink-0" />
+            <div>
+                <div class="font-bold mb-1">{{ generateCodeData.issuer }}</div>
+                <div class="font-bold text-[50px] bg-gray-200 border border-gray-300 rounded-xl pr-3 pl-3">{{formatNumber(generateCodeData.code,3,' ')}}</div>
+            </div>
+        </div>
+
+
+        <ProgressBar :value="progressValue" :showValue="false" :class="progressClass" />
+        <small>{{ generateCodeData.start }} saniye</small>
+    </Dialog>
+
+
+    <ConfirmDialog />
+</div>

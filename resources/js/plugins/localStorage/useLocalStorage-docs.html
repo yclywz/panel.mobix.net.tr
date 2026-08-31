@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>useLocalStorage — Dokümantasyon</title>
+<style>
+  :root{
+    --bg: #0d1210;
+    --panel: #131a17;
+    --panel-2: #0f1512;
+    --line: #223229;
+    --line-soft: #1a2621;
+    --text: #d8e6de;
+    --text-dim: #8fa79c;
+    --text-faint: #4c5d55;
+    --accent: #7fe0a7;
+    --accent-dim: #3f7a58;
+    --accent-bg: rgba(127,224,167,0.08);
+    --amber: #e0b97f;
+    --red: #e08787;
+    --blue: #8fb6e0;
+    --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(127,224,167,0.05), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    line-height:1.65;
+  }
+  ::selection{ background:var(--accent-dim); color:#eafff2; }
+  a{ color:var(--accent); text-decoration:none; }
+  a:hover{ text-decoration:underline; }
+
+  /* ---- Layout: sidebar + content ---- */
+  .layout{
+    display:grid;
+    grid-template-columns: 250px 1fr;
+    max-width:1280px;
+    margin:0 auto;
+  }
+  @media (max-width: 940px){ .layout{ grid-template-columns: 1fr; } .sidebar{ position:static !important; } }
+
+  .sidebar{
+    position:sticky; top:0;
+    height:100vh;
+    overflow-y:auto;
+    padding:28px 18px;
+    border-right:1px solid var(--line);
+  }
+  .sidebar::-webkit-scrollbar{ width:6px; }
+  .sidebar::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  .brand{ display:flex; align-items:center; gap:8px; margin-bottom:22px; }
+  .brand .dot{ width:8px; height:8px; border-radius:2px; background:var(--accent); box-shadow:0 0 10px rgba(127,224,167,.6); }
+  .brand b{ font-size:13.5px; color:#eefaf3; }
+  .nav-group{ margin-bottom:18px; }
+  .nav-group .label{
+    font-size:10px; letter-spacing:1.4px; text-transform:uppercase;
+    color:var(--text-faint); margin-bottom:6px; padding-left:8px;
+  }
+  .nav-group a{
+    display:block; font-size:12.5px; color:var(--text-dim);
+    padding:5px 8px; border-radius:4px; border-left:2px solid transparent;
+  }
+  .nav-group a:hover{ color:var(--text); text-decoration:none; background:var(--panel); }
+  .nav-group a.fn{ color:var(--blue); }
+
+  .content{ padding:40px 44px 100px; max-width:820px; }
+  @media (max-width: 940px){ .content{ padding:28px 20px 80px; } }
+
+  h1.pagetitle{ font-size:24px; color:#eefaf3; margin:0 0 6px; }
+  .lede{ color:var(--text-dim); font-size:14px; margin-bottom:38px; max-width:640px; }
+
+  section{ margin-bottom:52px; scroll-margin-top:24px; }
+  h2{
+    font-size:17px; color:#eefaf3; margin:0 0 14px;
+    padding-bottom:10px; border-bottom:1px solid var(--line);
+  }
+  h3.fn-title{
+    font-size:15px; color:var(--blue);
+    margin:34px 0 4px;
+    display:flex; align-items:center; gap:10px;
+  }
+  h3.fn-title .badge{
+    font-size:9.5px; letter-spacing:0.6px; text-transform:uppercase;
+    background:var(--accent-bg); color:var(--accent);
+    border:1px solid var(--accent-dim); border-radius:3px;
+    padding:2px 6px;
+  }
+  p{ font-size:13.5px; color:var(--text); margin:8px 0; }
+  p.desc{ color:var(--text-dim); }
+
+  code{
+    font-family:var(--mono); font-size:12.5px;
+    background:var(--panel-2); border:1px solid var(--line-soft);
+    border-radius:3px; padding:1px 6px; color:var(--amber);
+  }
+  pre{
+    background:var(--panel-2); border:1px solid var(--line);
+    border-radius:6px; padding:14px 16px; overflow-x:auto;
+    font-size:12.5px; margin:10px 0 16px;
+  }
+  pre code{ background:none; border:none; padding:0; color:var(--text); }
+  .tok-key{ color:var(--blue); }
+  .tok-str{ color:#c9dca0; }
+  .tok-fn{ color:var(--accent); }
+  .tok-com{ color:var(--text-faint); }
+  .tok-num{ color:var(--amber); }
+
+  table.params{ width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:12.5px; }
+  table.params th{
+    text-align:left; font-size:10px; letter-spacing:1px; text-transform:uppercase;
+    color:var(--text-faint); padding:6px 10px; border-bottom:1px solid var(--line); font-weight:500;
+  }
+  table.params td{ padding:8px 10px; border-bottom:1px solid var(--line-soft); vertical-align:top; }
+  table.params td.pname{ color:var(--blue); white-space:nowrap; }
+  table.params td.ptype{ color:var(--amber); white-space:nowrap; font-size:11.5px; }
+  table.params td.pdesc{ color:var(--text-dim); }
+
+  .callout{
+    border-left:3px solid var(--accent-dim);
+    background:var(--accent-bg);
+    border-radius:0 5px 5px 0;
+    padding:10px 14px;
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin:14px 0;
+  }
+  .callout b{ color:var(--accent); }
+  .callout.warn{ border-left-color:#8a6a3d; background:rgba(224,185,127,0.08); }
+  .callout.warn b{ color:var(--amber); }
+
+  .returns{ font-size:12.5px; color:var(--text-dim); margin-top:6px; }
+  .returns b{ color:var(--text); }
+
+  .compare{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0; }
+  @media (max-width:640px){ .compare{ grid-template-columns:1fr; } }
+  .compare .box{ background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:14px; }
+  .compare .box .h{ font-size:12px; color:var(--accent); margin-bottom:8px; letter-spacing:0.3px; }
+  .compare .box ul{ margin:0; padding-left:18px; font-size:12px; color:var(--text-dim); }
+  .compare .box li{ margin-bottom:4px; }
+
+  /* ---- demo section reused ---- */
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-top:14px; }
+  .panel-head{ padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel-2); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); display:flex; justify-content:space-between; align-items:center; }
+  .panel-body{ padding:14px; }
+  .field{ margin-bottom:10px; }
+  .field label{ display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px; }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  input[type=text]{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); font-family:var(--mono); font-size:12.5px; padding:7px 9px; border-radius:4px; outline:none; }
+  input[type=text]:focus{ border-color:var(--accent-dim); }
+  .btn{ font-family:var(--mono); font-size:12px; padding:7px 12px; border-radius:4px; border:1px solid var(--line); background:var(--panel-2); color:var(--text); cursor:pointer; }
+  .btn:hover{ border-color:var(--accent-dim); }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#0c1712; font-weight:600; }
+  .btn.tiny{ padding:4px 9px; font-size:11px; }
+  .btn.danger{ color:var(--red); }
+  .actions{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .taglist{ display:flex; flex-wrap:wrap; gap:7px; }
+  .tagchip{ display:flex; align-items:center; gap:7px; background:var(--panel-2); border:1px solid var(--line); border-radius:16px; padding:4px 5px 4px 10px; font-size:11.5px; }
+  .tagchip .name{ color:var(--accent); }
+  .tagchip .count{ color:var(--text-faint); background:var(--line-soft); border-radius:9px; padding:1px 6px; font-size:10px; }
+  .tagchip button{ border:none; background:none; color:var(--text-faint); cursor:pointer; font-size:12px; padding:2px 4px; }
+  .tagchip button:hover{ color:var(--red); }
+  table.data{ width:100%; border-collapse:collapse; font-size:12px; }
+  table.data th{ text-align:left; font-size:10px; letter-spacing:0.8px; text-transform:uppercase; color:var(--text-faint); padding:7px 9px; border-bottom:1px solid var(--line); }
+  table.data td{ padding:7px 9px; border-bottom:1px solid var(--line-soft); }
+  .empty-hint{ color:var(--text-faint); font-size:12px; padding:4px 0; }
+  .console{ background:#0a0f0c; border-top:1px solid var(--line); padding:10px 14px; max-height:170px; overflow-y:auto; font-size:11.5px; }
+  .log-line{ padding:2px 0; display:flex; gap:8px; }
+  .log-line .t{ color:var(--text-faint); flex-shrink:0; }
+  .log-line .cmd{ color:var(--amber); flex-shrink:0; }
+  .log-line.set .cmd{ color:var(--accent); }
+  .log-line.del .cmd{ color:var(--red); }
+  .log-line .detail{ color:var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="brand"><span class="dot"></span><b>useLocalStorage</b></div>
+    <div class="nav-group">
+      <div class="label">Başlangıç</div>
+      <a href="#overview">Genel Bakış</a>
+      <a href="#neden">Neden bu yapı?</a>
+      <a href="#kavramlar">Namespace vs Tag</a>
+    </div>
+    <div class="nav-group">
+      <div class="label">API Referansı</div>
+      <a class="fn" href="#storageGet">storageGet()</a>
+      <a class="fn" href="#storageSet">storageSet()</a>
+      <a class="fn" href="#storageRemove">storageRemove()</a>
+      <a class="fn" href="#storageAll">storageAll()</a>
+      <a class="fn" href="#storageGroup">storageGroup()</a>
+      <a class="fn" href="#storageClearGroup">storageClearGroup()</a>
+      <a class="fn" href="#storageClearTag">storageClearTag()</a>
+      <a class="fn" href="#storageTagAll">storageTagAll()</a>
+      <a class="fn" href="#storageWatch">storageWatch()</a>
+      <a class="fn" href="#storeParams">storeParams</a>
+    </div>
+    <div class="nav-group">
+      <div class="label">Uygulama</div>
+      <a href="#senaryo-detay">Senaryo: Detay Sayfası</a>
+      <a href="#senaryo-filtre">Senaryo: Liste Filtreleri</a>
+      <a href="#dikkat">Sınırlamalar</a>
+    </div>
+    <div class="nav-group">
+      <div class="label">Canlı Test</div>
+      <a href="#demo">Konsol</a>
+    </div>
+  </aside>
+
+  <main class="content">
+
+    <h1 class="pagetitle">useLocalStorage</h1>
+    <p class="lede">Vue 3 composable'ı. Tarayıcı <code>localStorage</code>'ını, Redis'teki <b>tag</b> mantığına benzer şekilde gruplayıp toplu silmeni sağlar. URL query-string tabanlı <code>useUrl</code>'e alternatif olarak, geçmiş (history) kaydı yaratmadan durum (state) saklamak için tasarlandı.</p>
+
+    <section id="overview">
+      <h2>Genel Bakış</h2>
+      <p>Bu composable üç katmandan oluşur:</p>
+      <table class="params">
+        <tr><th>Katman</th><th>Ne işe yarar</th></tr>
+        <tr><td class="pname">Ham veri</td><td class="pdesc">Her key/value çifti doğrudan <code>localStorage</code>'a yazılır. Opsiyonel bir <b>namespace</b> ile key önekilenebilir (örn. <code>product_1:tabs</code>).</td></tr>
+        <tr><td class="pname">Reaktif ayna</td><td class="pdesc"><code>storeParams</code> adlı reaktif obje, localStorage'daki her key'i canlı yansıtır — component'te <code>watch</code> ile izlenebilir.</td></tr>
+        <tr><td class="pname">Tag index</td><td class="pdesc">Ayrı bir <code>__ls_tag_index__</code> key'inde, hangi tag'in hangi key'lere ait olduğunu tutan bir harita saklanır. <code>storageClearTag()</code> bu haritayı kullanarak toplu silme yapar.</td></tr>
+      </table>
+    </section>
+
+    <section id="neden">
+      <h2>Neden bu yapı?</h2>
+      <p class="desc">Önceki <code>useUrl</code> composable'ında <code>history:false</code> ile URL güncellense bile geri (back) tuşu davranışı beklenmedik şekilde çalışıyordu — çünkü URL değişimi tarayıcı geçmişine dahil olabiliyor. localStorage bu sorunu kökten çözer: değer tarayıcı geçmişiyle hiç ilişkilendirilmez, dolayısıyla geri/ileri tuşlarının bu veriyle hiçbir etkileşimi olmaz.</p>
+      <div class="compare">
+        <div class="box">
+          <div class="h">useUrl (query string)</div>
+          <ul>
+            <li>Link paylaşılabilir (<code>?tabs=seller</code>)</li>
+            <li>Sayfa yenilenince durum korunur</li>
+            <li>Geri/ileri tuşu ile etkileşir (push/replace farkı önemli)</li>
+            <li>Sunucu tarafında da görülebilir</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="h">useLocalStorage</div>
+          <ul>
+            <li>Link paylaşılamaz, veri sadece tarayıcıda durur</li>
+            <li>Sayfa yenilenince durum korunur</li>
+            <li>Geri/ileri tuşundan tamamen bağımsız</li>
+            <li>Sekmeler arası <code>storage</code> event'i ile senkron olur</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="kavramlar">
+      <h2>Namespace ve Tag Farkı</h2>
+      <p class="desc"><b>Namespace</b>, key'in önüne eklenen sabit bir önektir — bir key sadece <b>tek bir</b> namespace'e ait olabilir (örn. <code>product_1:tabs</code>). <b>Tag</b> ise key'den bağımsız, ayrı bir index'te tutulan bir etikettir — bir key aynı anda <b>birden fazla</b> tag'e ait olabilir. Redis'teki tag sistemiyle birebir aynı mantık budur.</p>
+      <div class="callout">
+        <b>Kural:</b> Sadece "bu sayfaya ait her şeyi sil" istiyorsan <code>namespace</code> + <code>storageClearGroup()</code> yeterli. Bir key'in birden fazla gruba (örn. hem "bu ürün" hem "tüm filtreler") ait olması gerekiyorsa <code>tags</code> + <code>storageClearTag()</code> kullan.
+      </div>
+    </section>
+
+    <!-- ============ API REFERENCE ============ -->
+    <section id="api">
+      <h2>API Referansı</h2>
+
+      <h3 class="fn-title" id="storageGet"><span class="badge">fn</span>storageGet(key, defaultValue, type, namespace)</h3>
+      <p class="desc">localStorage'dan tek bir değeri okur ve istenen türe dönüştürür. Key bulunamazsa <code>defaultValue</code> döner.</p>
+      <table class="params">
+        <tr><th>Parametre</th><th>Tür</th><th>Açıklama</th></tr>
+        <tr><td class="pname">key</td><td class="ptype">string</td><td class="pdesc">Okunacak key adı (namespace hariç).</td></tr>
+        <tr><td class="pname">defaultValue</td><td class="ptype">any = null</td><td class="pdesc">Key yoksa dönecek değer.</td></tr>
+        <tr><td class="pname">type</td><td class="ptype">'string'|'number'|'boolean'|'array'|'json'</td><td class="pdesc">Ham string'in nasıl dönüştürüleceği.</td></tr>
+        <tr><td class="pname">namespace</td><td class="ptype">string|null</td><td class="pdesc">Key önekini belirler, örn. <code>product_1</code> → gerçek key: <code>product_1:tabs</code>.</td></tr>
+      </table>
+      <pre><code><span class="tok-fn">storageGet</span>(<span class="tok-str">'tabs'</span>, <span class="tok-str">'info'</span>, <span class="tok-str">'string'</span>, <span class="tok-key">`product_${id}`</span>)
+<span class="tok-com">// -> "seller" (yazılmışsa) veya "info" (default)</span></code></pre>
+      <div class="returns"><b>Döner:</b> Dönüştürülmüş değer ya da <code>defaultValue</code>.</div>
+
+      <h3 class="fn-title" id="storageSet"><span class="badge">fn</span>storageSet(key, value, options)</h3>
+      <p class="desc">Bir değeri yazar. <code>key</code> bir obje verilirse, her alan ayrı ayrı yazılır (senin <code>urlSet({...})</code> kullanımınla aynı imza). <code>value === null</code> gönderilirse key otomatik silinir.</p>
+      <table class="params">
+        <tr><th>Parametre</th><th>Tür</th><th>Açıklama</th></tr>
+        <tr><td class="pname">key</td><td class="ptype">string | object</td><td class="pdesc">Tek key adı, ya da <code>{key: value, ...}</code> şeklinde çoklu yazım.</td></tr>
+        <tr><td class="pname">value</td><td class="ptype">any</td><td class="pdesc">Yazılacak değer. Obje/array otomatik <code>JSON.stringify</code> edilir. <code>null</code>/<code>undefined</code> = sil.</td></tr>
+        <tr><td class="pname">options.namespace</td><td class="ptype">string|null</td><td class="pdesc">Key öneki.</td></tr>
+        <tr><td class="pname">options.tags</td><td class="ptype">string[]</td><td class="pdesc">Bu key'i bağlayacağın etiket listesi.</td></tr>
+        <tr><td class="pname">options.debounce</td><td class="ptype">number = 0</td><td class="pdesc">ms cinsinden gecikme; hızlı ardışık çağrılarda (örn. arama kutusu) yazmayı geciktirir.</td></tr>
+      </table>
+      <pre><code><span class="tok-com">// tekli</span>
+<span class="tok-fn">storageSet</span>(<span class="tok-str">'tabs'</span>, <span class="tok-str">'seller'</span>, { namespace: <span class="tok-str">`product_${id}`</span>, tags: [<span class="tok-str">`product_${id}`</span>] })
+
+<span class="tok-com">// çoklu — urlSet ile birebir aynı kullanım şekli</span>
+<span class="tok-fn">storageSet</span>({
+  page: filtre.page > <span class="tok-num">1</span> ? filtre.page : <span class="tok-key">null</span>,
+  q: filtre.search || <span class="tok-key">null</span>,
+  category: filtre.categoryIdSelect?.id || <span class="tok-key">null</span>,
+}, { namespace: <span class="tok-str">'product_list_filters'</span>, tags: [<span class="tok-str">'filters'</span>] })</code></pre>
+      <div class="returns"><b>Döner:</b> void.</div>
+
+      <h3 class="fn-title" id="storageRemove"><span class="badge">fn</span>storageRemove(key, namespace)</h3>
+      <p class="desc">Tek bir key'i (veya key dizisini) siler ve tag index'inden de çıkarır.</p>
+      <pre><code><span class="tok-fn">storageRemove</span>(<span class="tok-str">'tabs'</span>, <span class="tok-str">`product_${id}`</span>)
+<span class="tok-fn">storageRemove</span>([<span class="tok-str">'tabs'</span>, <span class="tok-str">'scroll'</span>], <span class="tok-str">`product_${id}`</span>)</code></pre>
+
+      <h3 class="fn-title" id="storageAll"><span class="badge">fn</span>storageAll(namespace)</h3>
+      <p class="desc">Bir namespace'e ait (veya namespace verilmezse tüm) key/value çiftlerini düz obje olarak döner. Değerler ham string'dir, deserialize edilmez.</p>
+      <pre><code><span class="tok-fn">storageAll</span>(<span class="tok-str">`product_${id}`</span>) <span class="tok-com">// { tabs: "seller", scroll: "240" }</span></code></pre>
+
+      <h3 class="fn-title" id="storageGroup"><span class="badge">fn</span>storageGroup(namespace)</h3>
+      <p class="desc"><code>storageAll(namespace)</code>'in takma adı — okunabilirlik için. "Bu namespace'teki her şeyi bana ver" demek istediğinde kullan.</p>
+
+      <h3 class="fn-title" id="storageClearGroup"><span class="badge">fn</span>storageClearGroup(namespace)</h3>
+      <p class="desc">Bir namespace'e ait <b>tüm</b> key'leri tek seferde siler. Sayfa/route değiştiğinde eski state'i temizlemek için idealdir.</p>
+      <pre><code><span class="tok-com">// detail/1 -> detail/2 geçişinde</span>
+<span class="tok-fn">storageClearGroup</span>(<span class="tok-str">`product_${oldId}`</span>)</code></pre>
+      <div class="callout warn"><b>Not:</b> Bu, prefix eşleşmesiyle çalışır — namespace dışındaki tag'lenmiş ama farklı namespace'teki key'lere dokunmaz.</div>
+
+      <h3 class="fn-title" id="storageClearTag"><span class="badge">fn</span>storageClearTag(tag)</h3>
+      <p class="desc">Bir tag'e sahip <b>tüm</b> key'leri, namespace'leri ne olursa olsun tek seferde siler. Redis'teki <code>tag</code> silme mantığının karşılığı budur — bir key birden fazla tag'e ait olabildiği için, namespace bazlı gruplamadan daha esnektir.</p>
+      <pre><code><span class="tok-fn">storageClearTag</span>(<span class="tok-str">`product_${oldId}`</span>) <span class="tok-com">// o tag'e sahip her key silinir</span>
+<span class="tok-fn">storageClearTag</span>(<span class="tok-str">'filters'</span>)      <span class="tok-com">// tüm sayfalardaki "filters" etiketli veriler silinir</span></code></pre>
+      <div class="returns"><b>Döner:</b> Silinen key'lerin listesi (<code>string[]</code>) — loglama/debug için kullanışlı.</div>
+
+      <h3 class="fn-title" id="storageTagAll"><span class="badge">fn</span>storageTagAll(tag)</h3>
+      <p class="desc">Bir tag'e sahip key/value çiftlerini <b>silmeden</b> okur. "Bu etikete ne bağlı, önce bir göreyim" senaryosu için.</p>
+
+      <h3 class="fn-title" id="storageWatch"><span class="badge">fn</span>storageWatch(key, callback, namespace)</h3>
+      <p class="desc">Bir key değiştiğinde (aynı sekmede <code>storageSet</code>/<code>storageRemove</code> ile ya da başka sekmede native <code>storage</code> event'i ile) callback'i tetikler. Bir <b>unsubscribe fonksiyonu</b> döner.</p>
+      <pre><code><span class="tok-key">const</span> unwatch = <span class="tok-fn">storageWatch</span>(<span class="tok-str">'tabs'</span>, (val) => {
+  console.log(<span class="tok-str">'tabs değişti:'</span>, val)
+}, <span class="tok-str">`product_${id}`</span>)
+
+<span class="tok-com">// component unmount olurken</span>
+onUnmounted(unwatch)</code></pre>
+
+      <h3 class="fn-title" id="storeParams"><span class="badge">state</span>storeParams</h3>
+      <p class="desc">Vue <code>reactive()</code> ile sarmalanmış, localStorage'daki <b>tüm</b> key'leri (tam key adıyla, namespace dahil) yansıtan canlı obje. Template'te doğrudan <code>v-for</code> ile gezilebilir, ya da <code>watch(() => storeParams['product_1:tabs'], ...)</code> ile izlenebilir.</p>
+    </section>
+
+    <!-- ============ SCENARIOS ============ -->
+    <section id="senaryo-detay">
+      <h2>Senaryo: Detay Sayfası (route değişince eski veriyi temizleme)</h2>
+      <pre><code><span class="tok-key">import</span> { watch, onMounted, onUnmounted } <span class="tok-key">from</span> <span class="tok-str">'vue'</span>
+<span class="tok-key">import</span> { useRoute } <span class="tok-key">from</span> <span class="tok-str">'vue-router'</span>
+<span class="tok-key">import</span> { useLocalStorage } <span class="tok-key">from</span> <span class="tok-str">'@/composables/useLocalStorage'</span>
+
+<span class="tok-key">const</span> route = <span class="tok-fn">useRoute</span>()
+<span class="tok-key">const</span> { storageGet, storageSet, storageClearTag } = <span class="tok-fn">useLocalStorage</span>()
+<span class="tok-key">const</span> ns = () => <span class="tok-str">`product_${route.params.id}`</span>
+
+<span class="tok-fn">onMounted</span>(() => {
+  detail.tabs = <span class="tok-fn">storageGet</span>(<span class="tok-str">'tabs'</span>, <span class="tok-str">'info'</span>, <span class="tok-str">'string'</span>, <span class="tok-fn">ns</span>())
+})
+
+<span class="tok-fn">watch</span>(() => route.params.id, (newId, oldId) => {
+  <span class="tok-key">if</span> (oldId) <span class="tok-fn">storageClearTag</span>(<span class="tok-str">`product_${oldId}`</span>)
+  detail.tabs = <span class="tok-fn">storageGet</span>(<span class="tok-str">'tabs'</span>, <span class="tok-str">'info'</span>, <span class="tok-str">'string'</span>, <span class="tok-str">`product_${newId}`</span>)
+})
+
+<span class="tok-key">const</span> getSellerAxios = <span class="tok-key">async</span> () => {
+  detail.tabs = <span class="tok-str">'seller'</span>
+  <span class="tok-fn">storageSet</span>(<span class="tok-str">'tabs'</span>, detail.tabs, { namespace: <span class="tok-fn">ns</span>(), tags: [<span class="tok-fn">ns</span>()] })
+  <span class="tok-com">// ...axios çağrısı</span>
+}</code></pre>
+    </section>
+
+    <section id="senaryo-filtre">
+      <h2>Senaryo: Liste Filtreleri</h2>
+      <p class="desc">Senin <code>urlSet({...}, {history:'replace'})</code> kullanımının localStorage karşılığı — <code>history</code> seçeneği artık gerekmiyor çünkü tarayıcı geçmişiyle hiç ilişkisi yok:</p>
+      <pre><code><span class="tok-fn">storageSet</span>({
+  page: filtre.page > <span class="tok-num">1</span> ? filtre.page : <span class="tok-key">null</span>,
+  q: filtre.search ? filtre.search.trim() : <span class="tok-key">null</span>,
+  prodecer: filtre.prodecerIdSelect?.id ?? <span class="tok-key">null</span>,
+  category: filtre.categoryIdSelect?.id ?? <span class="tok-key">null</span>,
+  category_sub: filtre.categorySubIdSelect?.id ?? <span class="tok-key">null</span>,
+  layout: selectedGridLayout.value !== <span class="tok-str">'medium'</span> ? selectedGridLayout.value : <span class="tok-key">null</span>,
+}, { namespace: <span class="tok-str">'product_list_filters'</span>, tags: [<span class="tok-str">'product_list_filters'</span>, <span class="tok-str">'filters'</span>] })</code></pre>
+    </section>
+
+    <section id="dikkat">
+      <h2>Sınırlamalar</h2>
+      <table class="params">
+        <tr><td class="pname">Paylaşılamaz</td><td class="pdesc">Değerler sadece tarayıcıda saklanır; link paylaşarak birine aynı state'i gösteremezsin.</td></tr>
+        <tr><td class="pname">Boyut sınırı</td><td class="pdesc">localStorage genelde ~5MB sınırlıdır (tarayıcıya göre değişir) — büyük veri saklama için uygun değildir.</td></tr>
+        <tr><td class="pname">Çoklu sekme</td><td class="pdesc">Aynı origin'deki farklı sekmeler veriyi paylaşır (<code>storage</code> event'iyle senkron olur), ama <code>route.params</code> watch'ı sekmeler arası tetiklenmez — her sekme kendi Vue instance'ına sahiptir.</td></tr>
+        <tr><td class="pname">Senkron API</td><td class="pdesc">localStorage okuma/yazma senkrondur; çok sık (örn. her keystroke'ta) çağrılıyorsa <code>debounce</code> seçeneğini kullan.</td></tr>
+      </table>
+    </section>
+
+    <!-- ============ DEMO ============ -->
+    <section id="demo">
+      <h2>Canlı Test Konsolu</h2>
+      <p class="desc">Aşağıdaki panel gerçek <code>localStorage</code>'ını kullanır — bu sayfayı kapatıp açsan bile veriler kalır. Bu test konsolu framework kullanmadan, düz JavaScript (DOM manipülasyonu) ile yazıldı; composable'ın kendisi (yukarıdaki API kod örnekleri) Vue 3 projenle aynı şekilde çalışır.</p>
+
+      <div id="app">
+        <div class="panel">
+          <div class="panel-head">storageSet</div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div class="field"><label>key</label><input type="text" id="f-key" placeholder="tabs"></div>
+              <div class="field"><label>value</label><input type="text" id="f-value" placeholder="seller"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>namespace</label><input type="text" id="f-namespace" placeholder="product_22405"></div>
+              <div class="field"><label>tags (virgülle)</label><input type="text" id="f-tags" placeholder="product_22405, filters"></div>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="btn-set">storageSet()</button>
+              <button class="btn tiny" id="btn-quick-1">detail/1 örneği</button>
+              <button class="btn tiny" id="btn-quick-2">detail/2 örneği</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">Aktif Etiketler</div>
+          <div class="panel-body">
+            <div class="taglist" id="tag-list"></div>
+            <div class="empty-hint" id="tag-empty">Henüz tag yok.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            localStorage tablosu
+            <button class="btn tiny danger" id="btn-clear-all">tümünü sil</button>
+          </div>
+          <div class="panel-body" style="padding:0;">
+            <table class="data" id="data-table">
+              <thead><tr><th>key</th><th>value</th><th>tags</th><th></th></tr></thead>
+              <tbody id="data-tbody"></tbody>
+            </table>
+            <div class="empty-hint" id="data-empty" style="padding:14px;">localStorage boş.</div>
+          </div>
+          <div class="console" id="console-el"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   useLocalStorage — framework-bağımsız (vanilla JS) sürüm
+   Vue kullanan projede aynı fonksiyonları reactive() ile
+   sarmalayıp composable haline getirebilirsin; burada sade
+   JS objesi + basit bir "on change" callback listesi var.
+   ========================================================= */
+function createLocalStorageStore() {
+  const _watchers = {}
+  const _timers = {}
+  const storeParams = {}          // düz obje (Vue'daki reactive() yerine)
+  const _onChangeCbs = []         // storeParams her değiştiğinde çağrılır (UI güncellemesi için)
+  const _TAG_INDEX_KEY = '__ls_tag_index__'
+  const _notifyChange = () => _onChangeCbs.forEach(cb => cb())
+
+  const _prefix = (namespace) => namespace ? `${namespace}:` : ''
+  const _fullKey = (key, namespace) => `${_prefix(namespace)}${key}`
+
+  function _serialize(value) {
+    if (value === undefined || value === null) return null
+    if (typeof value === 'string') return value
+    try { return JSON.stringify(value) } catch { return String(value) }
+  }
+  function _deserialize(raw, type) {
+    if (raw === null) return null
+    switch (type) {
+      case 'number': { const n = Number(raw); return isNaN(n) ? null : n }
+      case 'boolean': return raw === 'true' || raw === '1'
+      case 'array':
+      case 'json':
+        try { return JSON.parse(raw) } catch { return null }
+      default: return raw
+    }
+  }
+  function _loadTagIndex() {
+    try { return JSON.parse(localStorage.getItem(_TAG_INDEX_KEY)) || {} } catch { return {} }
+  }
+  function _saveTagIndex(index) { localStorage.setItem(_TAG_INDEX_KEY, JSON.stringify(index)) }
+  function _addKeyToTags(fullKey, tags = []) {
+    if (!tags.length) return
+    const index = _loadTagIndex()
+    tags.forEach(tag => {
+      if (!index[tag]) index[tag] = []
+      if (!index[tag].includes(fullKey)) index[tag].push(fullKey)
+    })
+    _saveTagIndex(index)
+  }
+  function _removeKeyFromAllTags(fullKey) {
+    const index = _loadTagIndex()
+    let changed = false
+    Object.keys(index).forEach(tag => {
+      const before = index[tag].length
+      index[tag] = index[tag].filter(k => k !== fullKey)
+      if (index[tag].length !== before) changed = true
+      if (index[tag].length === 0) delete index[tag]
+    })
+    if (changed) _saveTagIndex(index)
+  }
+  function _syncAll() {
+    Object.keys(storeParams).forEach(k => { if (localStorage.getItem(k) === null) delete storeParams[k] })
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k === _TAG_INDEX_KEY) continue
+      storeParams[k] = localStorage.getItem(k)
+    }
+    _notifyChange()
+  }
+
+  function storageGet(key, defaultValue = null, type = 'string', namespace = null) {
+    const fullKey = _fullKey(key, namespace)
+    const raw = localStorage.getItem(fullKey)
+    if (raw === null) return defaultValue
+    const value = _deserialize(raw, type)
+    return value === null ? defaultValue : value
+  }
+  function storageAll(namespace = null) {
+    const prefix = _prefix(namespace)
+    const entries = {}
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k === _TAG_INDEX_KEY) continue
+      if (k.startsWith(prefix)) entries[k.slice(prefix.length)] = localStorage.getItem(k)
+    }
+    return entries
+  }
+  const storageGroup = (namespace) => storageAll(namespace)
+
+  function _performSet(key, value, namespace, tags) {
+    const fullKey = _fullKey(key, namespace)
+    if (value === undefined || value === null) {
+      localStorage.removeItem(fullKey)
+      delete storeParams[fullKey]
+      _removeKeyFromAllTags(fullKey)
+    } else {
+      const serialized = _serialize(value)
+      localStorage.setItem(fullKey, serialized)
+      storeParams[fullKey] = serialized
+      if (tags && tags.length) _addKeyToTags(fullKey, tags)
+    }
+    _watchers[fullKey]?.forEach(cb => cb(value))
+    _notifyChange()
+  }
+  function storageSet(key, value, options = {}) {
+    if (typeof key === 'object' && key !== null) {
+      const opts = (value && typeof value === 'object') ? value : options
+      Object.keys(key).forEach(k => storageSet(k, key[k], opts))
+      return
+    }
+    const opts = { debounce: 0, namespace: null, tags: [], ...options }
+    const fullKey = _fullKey(key, opts.namespace)
+    if (opts.debounce > 0) {
+      clearTimeout(_timers[fullKey])
+      _timers[fullKey] = setTimeout(() => _performSet(key, value, opts.namespace, opts.tags), opts.debounce)
+    } else {
+      _performSet(key, value, opts.namespace, opts.tags)
+    }
+  }
+  function storageRemove(key, namespace = null) {
+    if (Array.isArray(key)) { key.forEach(k => storageRemove(k, namespace)); return }
+    const fullKey = _fullKey(key, namespace)
+    localStorage.removeItem(fullKey)
+    delete storeParams[fullKey]
+    _removeKeyFromAllTags(fullKey)
+    _watchers[fullKey]?.forEach(cb => cb(null))
+    _notifyChange()
+  }
+  function storageClearGroup(namespace) {
+    if (!namespace) return
+    const prefix = _prefix(namespace)
+    const toDelete = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k !== _TAG_INDEX_KEY && k.startsWith(prefix)) toDelete.push(k)
+    }
+    toDelete.forEach(k => {
+      localStorage.removeItem(k); delete storeParams[k]; _removeKeyFromAllTags(k)
+      _watchers[k]?.forEach(cb => cb(null))
+    })
+    _notifyChange()
+  }
+  function storageClearTag(tag) {
+    const index = _loadTagIndex()
+    const keys = index[tag] || []
+    keys.forEach(fullKey => {
+      localStorage.removeItem(fullKey); delete storeParams[fullKey]
+      _watchers[fullKey]?.forEach(cb => cb(null))
+    })
+    delete index[tag]
+    Object.keys(index).forEach(t => {
+      index[t] = index[t].filter(k => !keys.includes(k))
+      if (index[t].length === 0) delete index[t]
+    })
+    _saveTagIndex(index)
+    _notifyChange()
+    return keys
+  }
+  function storageTagAll(tag) {
+    const index = _loadTagIndex()
+    const keys = index[tag] || []
+    const entries = {}
+    keys.forEach(fullKey => { entries[fullKey] = localStorage.getItem(fullKey) })
+    return entries
+  }
+  function storageWatch(key, callback, namespace = null) {
+    const fullKey = _fullKey(key, namespace)
+    if (!_watchers[fullKey]) _watchers[fullKey] = []
+    _watchers[fullKey].push(callback)
+    return () => { _watchers[fullKey] = _watchers[fullKey].filter(cb => cb !== callback) }
+  }
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === _TAG_INDEX_KEY) return
+    if (e.newValue === null) delete storeParams[e.key]; else storeParams[e.key] = e.newValue
+    _watchers[e.key]?.forEach(cb => cb(e.newValue))
+    _notifyChange()
+  })
+  _syncAll()
+  return {
+    storeParams, storageGet, storageSet, storageRemove, storageAll, storageGroup,
+    storageClearGroup, storageClearTag, storageTagAll, storageWatch, _loadTagIndex,
+    onChange: (cb) => _onChangeCbs.push(cb)
+  }
+}
+
+/* =========================================================
+   Demo UI — düz DOM manipülasyonu (framework yok)
+   ========================================================= */
+;(function () {
+  const store = createLocalStorageStore()
+  const logs = []
+
+  const el = (id) => document.getElementById(id)
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+
+  function pushLog(type, cmd, detail) {
+    const time = new Date().toLocaleTimeString('tr-TR', { hour12: false })
+    logs.push({ type, cmd, detail, time })
+    renderConsole()
+  }
+
+  function renderConsole() {
+    const box = el('console-el')
+    if (!logs.length) {
+      box.innerHTML = '<div class="empty-hint">Log burada görünecek…</div>'
+      return
+    }
+    box.innerHTML = logs.map(l => `
+      <div class="log-line ${l.type}">
+        <span class="t">${l.time}</span>
+        <span class="cmd">${escapeHtml(l.cmd)}</span>
+        <span class="detail">${escapeHtml(l.detail)}</span>
+      </div>
+    `).join('')
+    box.scrollTop = box.scrollHeight
+  }
+
+  function tagsOf(tagIndex, fullKey) {
+    return Object.keys(tagIndex).filter(t => (tagIndex[t] || []).includes(fullKey))
+  }
+
+  function renderTags() {
+    const tagIndex = store._loadTagIndex()
+    const listEl = el('tag-list')
+    const emptyEl = el('tag-empty')
+    const tags = Object.keys(tagIndex)
+
+    if (!tags.length) {
+      listEl.innerHTML = ''
+      emptyEl.style.display = 'block'
+      return
+    }
+    emptyEl.style.display = 'none'
+    listEl.innerHTML = tags.map(tag => `
+      <div class="tagchip">
+        <span class="name">#${escapeHtml(tag)}</span>
+        <span class="count">${tagIndex[tag].length}</span>
+        <button data-clear-tag="${escapeHtml(tag)}">✕</button>
+      </div>
+    `).join('')
+
+    listEl.querySelectorAll('[data-clear-tag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-clear-tag')
+        const removed = store.storageClearTag(tag)
+        pushLog('del', 'storageClearTag', `#${tag} → ${removed.length} key silindi`)
+      })
+    })
+  }
+
+  function renderTable() {
+    const entries = store.storeParams
+    const tagIndex = store._loadTagIndex()
+    const keys = Object.keys(entries)
+    const tbody = el('data-tbody')
+    const table = el('data-table')
+    const emptyEl = el('data-empty')
+    const clearAllBtn = el('btn-clear-all')
+
+    if (!keys.length) {
+      table.style.display = 'none'
+      emptyEl.style.display = 'block'
+      clearAllBtn.style.display = 'none'
+      return
+    }
+    table.style.display = ''
+    emptyEl.style.display = 'none'
+    clearAllBtn.style.display = ''
+
+    tbody.innerHTML = keys.map(fullKey => {
+      const value = entries[fullKey]
+      const tags = tagsOf(tagIndex, fullKey)
+      const tagsHtml = tags.length
+        ? tags.map(t => `<span style="color:var(--accent); margin-right:6px;">#${escapeHtml(t)}</span>`).join('')
+        : '<span class="empty-hint">—</span>'
+      return `
+        <tr>
+          <td>${escapeHtml(fullKey)}</td>
+          <td>${escapeHtml(value)}</td>
+          <td>${tagsHtml}</td>
+          <td><button class="btn tiny danger" data-remove-key="${escapeHtml(fullKey)}">sil</button></td>
+        </tr>
+      `
+    }).join('')
+
+    tbody.querySelectorAll('[data-remove-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fullKey = btn.getAttribute('data-remove-key')
+        const [ns, ...rest] = fullKey.includes(':') ? fullKey.split(':') : [null, fullKey]
+        const key = fullKey.includes(':') ? rest.join(':') : fullKey
+        store.storageRemove(key, fullKey.includes(':') ? ns : null)
+        pushLog('del', 'storageRemove', fullKey)
+      })
+    })
+  }
+
+  function renderAll() {
+    renderTags()
+    renderTable()
+  }
+
+  // storeParams her değiştiğinde (storageSet/storageRemove/storage event) UI'ı tazele
+  store.onChange(renderAll)
+
+  // ---- form aksiyonları ----
+  function parseTags(str) {
+    return str.split(',').map(s => s.trim()).filter(Boolean)
+  }
+
+  el('btn-set').addEventListener('click', () => {
+    const key = el('f-key').value.trim()
+    const value = el('f-value').value
+    const namespace = el('f-namespace').value.trim() || null
+    const tags = parseTags(el('f-tags').value)
+    if (!key) return
+    store.storageSet(key, value, { namespace, tags })
+    pushLog('set', 'storageSet', `${namespace ? namespace + ':' : ''}${key} = "${value}"${tags.length ? '  tags=[' + tags.join(', ') + ']' : ''}`)
+  })
+
+  el('btn-quick-1').addEventListener('click', () => {
+    store.storageSet('tabs', 'seller', { namespace: 'product_1', tags: ['product_1'] })
+    pushLog('set', 'storageSet', 'product_1: tabs="seller"  tags=[product_1]')
+  })
+  el('btn-quick-2').addEventListener('click', () => {
+    store.storageSet('tabs', 'info', { namespace: 'product_2', tags: ['product_2'] })
+    pushLog('set', 'storageSet', 'product_2: tabs="info"  tags=[product_2]')
+  })
+
+  el('btn-clear-all').addEventListener('click', () => {
+    Object.keys(store.storeParams).forEach(k => localStorage.removeItem(k))
+    localStorage.removeItem('__ls_tag_index__')
+    Object.keys(store.storeParams).forEach(k => delete store.storeParams[k])
+    pushLog('del', 'clearAll', 'localStorage temizlendi')
+    renderAll()
+  })
+
+  renderAll()
+})()
+</script>
+</body>
+</html>

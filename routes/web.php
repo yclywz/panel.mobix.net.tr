@@ -1,0 +1,105 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Mobix\MxCategoryController;
+use App\Http\Controllers\AiController;
+use App\Http\Controllers\LookUpController;
+use App\Http\Controllers\DatabaseTransferController;
+
+Route::get('/', [DashboardController::class, 'index']);
+
+Route::group(['prefix' => '/mobix','as' => 'mobix.'], function () {
+    Route::post('mx-category-list',[MxCategoryController::class,'categoryList']);
+    Route::post('mx-category-sub-list',[MxCategoryController::class,'categorySubList']);
+
+
+    require base_path('routes/mobix/product.php');
+    require base_path('routes/mobix/prodecer.php');
+    require base_path('routes/mobix/seller.php');
+
+});
+
+Route::group(['prefix' => '/integration','as' => 'integration.'], function () {
+    require base_path('routes/service/instagram.php');
+});
+
+
+Route::group(['prefix' => 'lookup', 'as' => 'lookup.'],function (){
+   Route::post('country',[LookUpController::class,'addressCountry']);
+   Route::post('city',[LookUpController::class,'addressCity']);
+   Route::post('town',[LookUpController::class,'addressTown']);
+   Route::post('translate',[LookUpController::class,'translate']);
+
+   Route::post('get-python-scrapper',[LookUpController::class,'pythonScrapper']);
+   Route::post('proxy-image',[LookUpController::class,'proxyImage']);
+   Route::post('download-images',[LookUpController::class,'downloadImages']);
+   Route::post('cleanup-scraped-images',[LookUpController::class,'cleanupScrapedImages']);
+   Route::post('delete-scraped-files',[LookUpController::class,'deleteScrapedFiles']);
+   Route::post('get-category-sub-list',[LookUpController::class,'categorySub']);
+   Route::get('get-mail',[LookUpController::class,'mailTest']);
+   Route::get('addDomain',[LookUpController::class,'addDomain']);
+   Route::get('get-domain',[LookUpController::class,'domainAdd']);
+});
+
+Route::group(['prefix' => '/ai','as' => 'ai.'], function () {
+    Route::post('product',[AiController::class,'productAI']);
+});
+
+Route::get('blog', function (){
+    return Inertia::render('BlogEditor', []);
+});
+
+require base_path('routes/sync.php');
+require base_path('routes/2fauth.php');
+
+Route::get('job', function () {
+    $page = request()->get('page', 1);
+    /*
+    \App\Models\Mobix\MobixProduct::with(['image', 'category', 'category_sub'])
+        ->paginate(10000, ['*'], 'page', $page)
+        ->each(function ($item) {
+            \App\Models\Mobix\MobixProduct::where('id', $item->id)->update([
+                'folder'            => $item->image[0]->folder ?? null,
+                'src_1'             => $item->image[0]?->src ?? null,
+                'src_2'             => $item->image[1]?->src ?? null,
+                'category_name'     => $item->category?->name,
+                'category_sub_name' => $item->category_sub?->name,
+            ]);
+        });
+        */
+
+    foreach (\App\Models\Mobix\MobixSeller::with(['country','city','town'])->get() as $item){
+        \App\Models\Mobix\MobixSeller::where('id',$item->id)->update([
+            'country_name' => $item->country->name,
+            'city_name' => $item->city->name ?? '',
+            'town_name' => $item->town->name ?? '',
+        ]);
+    }
+    /*\App\Jobs\ProductImageJob::dispatch([
+        'data' => 'test'
+    ]);
+
+    return response()->json(['message' => 'Job dispatched successfully']);*/
+});
+
+Route::get('db-transfer', [DatabaseTransferController::class, 'index']);
+Route::post('db-transfer/databases', [DatabaseTransferController::class, 'getDatabases']);
+Route::post('db-transfer/tables', [DatabaseTransferController::class, 'getTables']);
+Route::post('db-transfer/transfer', [DatabaseTransferController::class, 'transferTable']);
+
+Route::get('/test-batch-status', function () {
+    return [
+        'bound' => app()->bound(\Illuminate\Bus\BatchRepository::class),
+        'repository' => get_class(app(\Illuminate\Bus\BatchRepository::class)),
+    ];
+});
+
+// Catch all route for demo links in the sidebar
+Route::get('/{any}', function () {
+    return Inertia::render('404');
+})->where('any', '^(?!build|storage|images|css|js|fonts).*$');
+

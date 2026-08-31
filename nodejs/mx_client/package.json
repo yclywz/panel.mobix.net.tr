@@ -1,0 +1,92 @@
+{
+  "name": "electron-socketio",
+  "version": "1.0.0",
+  "description": "Electron + Socket.IO App",
+  "main": "main.js",
+  "author": "Yücel Yavuz",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "alpinejs": "^3.13.5",
+    "archiver": "^8.0.0",
+    "axios": "^1.6.7",
+    "electron-log": "^5.4.3",
+    "electron-updater": "^6.8.3",
+    "express": "^4.18.2",
+    "iconv-lite": "^0.6.3",
+    "image-size": "^1.1.1",
+    "puppeteer": "^25.3.0",
+    "sharp": "^0.35.3",
+    "socket.io": "^4.7.4"
+  },
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.mobixsys.app",
+    "productName": "Mobix Client",
+    "protocols": {
+      "name": "Mobixsys Protocol",
+      "schemes": [
+        "mobixsys"
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "mx.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mobix Client",
+      "artifactName": "setup.exe",
+      "installerLanguages": [
+        "tr_TR",
+        "en_US"
+      ],
+      "language": "1055",
+      "warningsAsErrors": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "GITHUB_KULLANICI_ADINIZ",
+      "repo": "GITHUB_REPO_ADINIZ",
+      "private": false
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "settings.html",
+      "assets/**",
+      "node_modules/**",
+      "js/**",
+      "src/**",
+      "mx.ico"
+    ],
+    "extraMetadata": {
+      "main": "main.js"
+    },
+    "extraResources": [
+      {
+        "from": "js/",
+        "to": "js/",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VueInputTag Eklenti Dokümantasyonu</title>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 0 auto; padding: 2rem; background: #f8fafc; }
+        h1, h2, h3 { color: #1e293b; }
+        h1 { border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        code { background: #e2e8f0; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; font-size: 0.9em; color: #db2777; }
+        pre { background: #1e293b; color: #f8fafc; padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1rem; }
+        pre code { background: transparent; color: inherit; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; margin-bottom: 2rem; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
+        th, td { text-align: left; padding: 12px 15px; }
+        th { background: #f1f5f9; font-weight: 600; color: #475569; }
+        tr { border-bottom: 1px solid #e2e8f0; }
+        tr:last-child { border-bottom: none; }
+        .badge { background: #3b82f6; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8em; font-weight: bold; vertical-align: middle; }
+        .section { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <h1>VueInputTag Dokümantasyonu <span class="badge">v1.0.0</span></h1>
+    <p>Laravel + Vue 3 + PrimeVue uyumlu gelişmiş etiket (tag) giriş bileşeni.</p>
+
+    <div class="section">
+        <h2>🚀 Kurulum</h2>
+        <p>Bileşeni projenize dahil etmek için <code>app.js</code> veya <code>main.js</code> dosyanızda şu adımları izleyin:</p>
+        <pre><code>import VueInputTag from './resources/js/plugins/inputtag/VueInputTag';
+
+// Uygulamanızı oluşturduktan sonra (ör. const app = createApp(App);)
+app.use(VueInputTag); // Global olarak &lt;InputTag&gt; bileşenini kaydeder
+app.mount('#app');</code></pre>
+    </div>
+
+    <div class="section">
+        <h2>💻 Temel Kullanım</h2>
+        <p>Vue şablonlarınızda bileşeni doğrudan <code>&lt;InputTag&gt;</code> olarak kullanabilirsiniz.</p>
+        <pre><code>&lt;template&gt;
+  &lt;InputTag 
+    v-model="form.tags" 
+    :max-tags="10" 
+    separator=", " 
+    placeholder="Etiket ekleyin..." 
+  /&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from 'vue';
+
+const form = ref({
+    tags: ['vue', 'laravel', 'javascript']
+});
+&lt;/script&gt;</code></pre>
+    </div>
+
+    <div class="section">
+        <h2>⚙️ Özellikler (Props)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Prop</th>
+                    <th>Tip</th>
+                    <th>Varsayılan</th>
+                    <th>Açıklama</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><code>modelValue</code></td><td><code>Array</code></td><td><code>null</code></td><td>v-model bağlantısı (etiket dizisi).</td></tr>
+                <tr><td><code>initialTags</code></td><td><code>Array</code></td><td><code>[]</code></td><td>Başlangıç etiketleri (v-model kullanılmıyorsa).</td></tr>
+                <tr><td><code>separator</code></td><td><code>String</code></td><td><code>', '</code></td><td>Etiketler birleştirildiğinde (çıktıda) kullanılacak ayırıcı.</td></tr>
+                <tr><td><code>placeholder</code></td><td><code>String</code></td><td><code>'Etiket ekle...'</code></td><td>Giriş alanındaki yer tutucu metin.</td></tr>
+                <tr><td><code>maxTags</code></td><td><code>Number</code></td><td><code>Infinity</code></td><td>Eklenebilecek maksimum etiket sayısı.</td></tr>
+                <tr><td><code>minLength</code></td><td><code>Number</code></td><td><code>1</code></td><td>Bir etiketin minimum karakter uzunluğu.</td></tr>
+                <tr><td><code>maxLength</code></td><td><code>Number</code></td><td><code>100</code></td><td>Bir etiketin maksimum karakter uzunluğu.</td></tr>
+                <tr><td><code>allowDuplicates</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Aynı isimde birden fazla etikete izin verir.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Bileşeni devre dışı bırakır.</td></tr>
+                <tr><td><code>validationFn</code></td><td><code>Function</code></td><td><code>null</code></td><td>Özel doğrulama fonksiyonu: <code>(tag) =&gt; boolean</code>.</td></tr>
+                <tr><td><code>inputClass</code></td><td><code>String</code></td><td><code>''</code></td><td>Bileşenin dış kapsayıcısına özel CSS sınıfı ekler (Temalar için idealdir).</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>📡 Olaylar (Events)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Olay (Event)</th>
+                    <th>Parametreler</th>
+                    <th>Açıklama</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><code>update:modelValue</code></td><td><code>(tags: Array)</code></td><td>Etiketler değiştiğinde tetiklenir (v-model bağlantısı için).</td></tr>
+                <tr><td><code>change</code></td><td><code>(tags: Array, output: String)</code></td><td>Herhangi bir değişiklik olduğunda tetiklenir. İkinci parametre birleştirilmiş metindir.</td></tr>
+                <tr><td><code>tag-added</code></td><td><code>(tag: String)</code></td><td>Yeni bir etiket eklendiğinde tetiklenir.</td></tr>
+                <tr><td><code>tag-removed</code></td><td><code>(tag: String, index: Number)</code></td><td>Bir etiket silindiğinde tetiklenir.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>🛠 API Metotları (Refs Kullanarak)</h2>
+        <p>Bileşene bir <code>ref</code> atayarak dışarıdan yönetebilirsiniz:</p>
+        <pre><code>&lt;template&gt;
+  &lt;InputTag ref="tagInput" /&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from 'vue';
+
+const tagInput = ref(null);
+
+const addCustomTag = () =&gt; {
+  tagInput.value.addTag('yeni-etiket');
+};
+
+const clearTags = () =&gt; {
+  tagInput.value.clearAll();
+};
+&lt;/script&gt;
+</code></pre>
+        <table>
+            <thead>
+                <tr>
+                    <th>Metot</th>
+                    <th>Dönüş Değeri</th>
+                    <th>Açıklama</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><code>getTags()</code></td><td><code>Array</code></td><td>Mevcut etiketlerin bir kopyasını döndürür.</td></tr>
+                <tr><td><code>setTags(tags)</code></td><td><code>void</code></td><td>Etiketleri verilen yeni dizi ile değiştirir.</td></tr>
+                <tr><td><code>addTag(value)</code></td><td><code>Boolean</code></td><td>Yeni bir etiket ekler. Başarılıysa <code>true</code> döner.</td></tr>
+                <tr><td><code>removeTag(index)</code></td><td><code>void</code></td><td>Belirtilen indisteki etiketi siler.</td></tr>
+                <tr><td><code>clearAll()</code></td><td><code>void</code></td><td>Tüm etiketleri temizler.</td></tr>
+                <tr><td><code>getOutput()</code></td><td><code>String</code></td><td>Etiketleri ayırıcı (separator) ile birleştirilmiş bir metin olarak döndürür.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>🎨 Temalar (CSS Sınıfları)</h2>
+        <p>Bileşen bazı yerleşik renk temalarını destekler. <code>inputClass</code> prop'u üzerinden pratik bir şekilde kullanabilirsiniz.</p>
+        <pre><code>&lt;InputTag inputClass="theme-green" /&gt;
+&lt;InputTag inputClass="theme-orange" /&gt;
+&lt;InputTag inputClass="theme-dark" /&gt;</code></pre>
+        <ul>
+            <li><strong>Mevcut Temalar:</strong> <code>theme-green</code>, <code>theme-orange</code>, <code>theme-dark</code></li>
+        </ul>
+        <p><code>vue-inputtag.css</code> dosyanız üzerinden kolayca yeni temalar veya renkler ekleyerek (<code>.vue-inputtag.theme-xxx</code>) görünümü tamamen özelleştirebilirsiniz.</p>
+    </div>
+
+</body>
+</html>

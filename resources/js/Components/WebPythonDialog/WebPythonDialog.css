@@ -1,0 +1,40 @@
+:deep(.url-input) {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-right-width: 0 !important;
+}
+:deep(.witdh-input) {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+.relative{
+    position: relative !important;
+}
+.python_dimension{
+    position: absolute !important;
+    bottom: 5px !important;
+    left: 5px !important;
+    width: auto;
+    z-index: 99;
+}
+.python_image_detail{
+    position: absolute !important;
+    bottom: 5px !important;
+    right: 5px !important;
+    z-index: 99;
+}
+.python_image_chechbox{
+    position: absolute !important;
+    top: 5px !important;
+    right: 5px !important;
+    z-index: 99;
+}
+.python_aspect{
+    position: absolute !important;
+    top: 5px !important;
+    left: 5px !important;
+    z-index: 99;
+}
+.cursor-pointer{
+    cursor: pointer !important;
+}

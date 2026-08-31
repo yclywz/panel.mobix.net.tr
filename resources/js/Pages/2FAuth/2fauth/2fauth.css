@@ -1,0 +1,24 @@
+#reader {
+    border-radius: 10px;
+    overflow: hidden; /* içindeki her şeyi kırpar, video dahil */
+}
+
+#reader video {
+    border-radius: 10px; /* bazı tarayıcılarda ekstra garanti için */
+    object-fit: cover;
+}
+
+.p-progressbar {
+    background: #e5e7eb !important;
+}
+.p-progressbar .p-progressbar-value {
+    background: #20a8e1 !important;
+}
+
+:deep(.p-progressbar) {
+    background: #f3f4f6 !important;
+}
+
+:deep(.p-progressbar .p-progressbar-value) {
+    background: #20a8e1 !important;
+}

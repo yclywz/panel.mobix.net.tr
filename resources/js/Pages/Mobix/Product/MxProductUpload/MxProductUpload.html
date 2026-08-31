@@ -1,0 +1,95 @@
+<Head title="Ürün Görsel Yükleme"/>
+<div class="grid gap-4 grid-cols-12">
+    <div class="col-span-6">
+        <div class="mb-4">
+            <Button severity="help" class="mr-1" @click="dialogAcik = true">
+                <p class="flex items-center justify-center"><i class="fa-light fa-webhook mr-1"></i> Site
+                    <span class="ml-2 flex items-center justify-center">( <span class="text-[20px]">⌘</span>+Q )</span>
+                </p>
+            </Button>
+            <Button severity="warn" class="mr-1" @click="webImageDrawer = true">
+                <p class="flex items-center justify-center"><i class="fa-light fa-globe mr-1"></i> Web
+                    <span class="ml-2 flex items-center justify-center">( <span class="text-[20px]">⌘</span>+W )</span>
+                </p>
+            </Button>
+            <input type="file" ref="fileInput" class="hidden" multiple accept="image/*" @change="handleFileSelect"/>
+            <Button severity="info" :loading="isUploading" class="mr-1" @click="triggerFileInput">
+                <p class="flex items-center justify-center">
+                    <i :class="isUploading ? 'fa-light fa-spinner fa-spin' : 'fa-light fa-file'" class="mr-1"></i>
+                    {{ isUploading ? uploadProgress : 'Dosya' }}
+                    <span class="ml-2 flex items-center justify-center">( <span class="text-[20px]">⌘</span>+E )</span>
+                </p>
+            </Button>
+
+            <Button severity="danger" class="mr-1" @click="productUploadListClear()" v-if="uploadedFiles.length > 0 && isUploading == false">
+                <p class="flex items-center justify-center"><i class="fa-light fa-trash mr-1"></i> Temizle
+                    <span class="ml-2 flex items-center justify-center">( <span class="text-[20px]">⌘</span>+T )</span>
+                </p>
+            </Button>
+        </div>
+        <div>
+            <div v-if="uploadedFiles.length > 0" class="space-y-2">
+                <transition-group name="list" tag="div" class="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+                    <div v-for="(file, index) in uploadedFiles" :key="file.id"
+                         draggable="true" @dragstart="onDragStart(index, $event)" @dragover.prevent="onDragOver(index, $event)" @drop.prevent="onDrop(index)" @dragend="onDragEnd"
+                         :class="[
+                    'rounded-lg p-2 cursor-move transition-all duration-300 border-2',
+                    draggedItemIndex === index ? 'opacity-20 border-dashed border-blue-400 ' : 'border-gray-200 bg-gray-50 hover:bg-gray-100 shadow-sm'
+                  ]">
+
+                        <div class="product-wrapper w-full">
+                            <Image alt="Image" preview draggable="false" :pt="{  root: { class: 'block w-full h-full' }, image: { class: 'product-image' }  }">
+                                <template #previewicon>
+                                    <i class="pi pi-search"></i>
+                                </template>
+                                <template #image>
+                                    <img :src="file.url" alt="image" class="product-image rounded-lg"/>
+                                </template>
+                                <template #preview="slotProps">
+                                    <img :src="file.url" alt="preview" :style="slotProps.style" @click="slotProps.onClick"/>
+                                </template>
+                            </Image>
+
+                            <div class="absolute top-2 left-2 z-[100]">
+                                <Button icon="fa-light fa-times" severity="danger" class="!w-7 !h-7 !p-0 shadow-lg" rounded @click="removeFile(index)"/>
+                            </div>
+                            <div class="absolute top-2 right-2 z-[100] bg-slate-900/70 text-white text-[12px] font-light px-2 py-1 rounded backdrop-blur-sm capitalize">
+                                {{ file.type === 'local' ? 'Local' : 'İndirildi' }}
+                            </div>
+                        </div>
+
+                    </div>
+                </transition-group>
+            </div>
+            <div v-else class="flex items-center justify-center h-full min-h-[150px] border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 text-gray-400">
+                <div class="text-center">
+                    Henüz dosya yüklenmedi.
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-span-6">
+        <div class="bg-white p-3 border border-gray-300 rounded-3xl">
+            <div class="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 transition-all duration-500">
+                <div v-for="image in images" :key="image.id" class="border border-slate-200 hover:shadow-lg hover:border-slate-300 rounded-2xl p-2">
+                    <Image alt="Image" class="product-wrapper bg-white rounded-xl  transition-all duration-300 group/card relative overflow-hidden cursor-pointer" preview>
+                        <template #previewicon><i class="pi pi-search"></i></template>
+                        <template #image><img v-lazy="image.min_src" alt="image"/></template>
+                        <template #preview="slotProps">
+                            <img v-lazy="image.full_src" alt="preview" :style="slotProps.style" @click="slotProps.onClick"/>
+                        </template>
+                    </Image>
+                    <div class="flex justify-between">
+                        <div class="font-light text-xs">{{ image.width }} x {{ image.height }}</div>
+                        <div class="font-light text-xs">{{ formatBytes(image.size) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<WebImageDialog v-model:visible="dialogAcik" :resize-config="props.imageSizes" @select="handleWebImages"/>
+<WebPythonDialog v-model:visible="webImageDrawer" :downloading="isPythonDownloading" @select="handleWebImages" @run="pythonImageUpload" @download="downloadAndUploadImages"/>

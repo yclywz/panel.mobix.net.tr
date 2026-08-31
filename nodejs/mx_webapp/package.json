@@ -1,0 +1,19 @@
+{
+  "name": "mx-webapp",
+  "version": "1.0.0",
+  "description": "Standalone Node.js Server for Mobix Client",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Yücel Yavuz",
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "axios": "^1.6.7",
+    "express": "^4.18.2",
+    "iconv-lite": "^0.6.3",
+    "image-size": "^1.1.1",
+    "puppeteer": "^25.3.0",
+    "socket.io": "^4.7.4"
+  }
+}

@@ -1,0 +1,65 @@
+
+.product-wrapper {
+    position: relative;
+    overflow: hidden;
+    z-index: 20;
+    aspect-ratio: 20/13;
+}
+
+.product-wrapper img {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: opacity 0.5s ease, transform 2s cubic-bezier(0, 0, 0.44, 1.18)
+}
+
+/* Screen Size Helper */
+.screen-size-helper {
+    position: fixed;
+    bottom: 1rem;
+    left: 1rem;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background-color: rgba(15, 23, 42, 0.85); /* slate-900 */
+    backdrop-filter: blur(8px);
+    color: white;
+    border-radius: 9999px; /* full rounded */
+    font-size: 0.75rem; /* xs */
+    font-weight: 700;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    pointer-events: none; /* so it doesn't block clicks */
+}
+
+.screen-size-helper .breakpoint-label {
+    color: #38bdf8; /* sky-400 */
+    letter-spacing: 0.05em;
+}
+
+.screen-size-helper .px-width {
+    color: #94a3b8; /* slate-400 */
+    font-family: monospace;
+}
+
+input[data-pc-name="inputtext"]::placeholder {
+    color: #9ca3af;
+    font-size: 0.75rem;
+    opacity: 1; /* Firefox'ta opacity default farklı olabiliyor, garantiye almak için */
+}
+
+/* Farklı tarayıcı prefix'leri için (bazı build setup'larda gerekebilir) */
+input[data-pc-name="inputtext"]::-webkit-input-placeholder {
+    color: #9ca3af;
+}
+
+input[data-pc-name="inputtext"]:-ms-input-placeholder {
+    color: #9ca3af;
+}
+
+:root {
+    --p-navigation-item-padding: 1rem 1.25rem;
+}

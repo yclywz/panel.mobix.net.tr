@@ -1,0 +1,352 @@
+[
+  {
+    "id": "dashboard",
+    "label": "DASHBOARD",
+    "icon": "pi pi-home",
+    "children": [
+      {
+        "type": "header",
+        "label": "Dashboard"
+      },
+      {
+        "label": "İstatistikler",
+        "icon": "pi pi-chart-pie",
+        "route": "/"
+      },
+      {
+        "label": "Site İstatistikleri",
+        "icon": "pi pi-chart-bar",
+        "route": "/dashboard/site"
+      },
+      {
+        "label": "Mobix",
+        "icon": "pi pi-mobile",
+        "route": "/dashboard/mobix"
+      }
+    ]
+  },
+  {
+    "id": "apps",
+    "label": "Mobix Data",
+    "icon": "fa-light fa-circle-m",
+    "children": [
+      {
+        "type": "header",
+        "label": "MOBİX DATA"
+      },
+      {
+        "label": "Ürünler",
+        "icon": "fa-light fa-couch",
+        "route": "/mobix/product"
+      },
+      {
+        "label": "Özel Ürünler",
+        "icon": "fa-light fa-eye",
+        "route": "/mobix/special-product"
+      },
+      {
+        "label": "Silinen Ürünler",
+        "icon": "fa-light fa-trash",
+        "route": "/mobix/delete-product"
+      },
+      {
+        "label": "Üretici",
+        "icon": "fa-light fa-industry-alt",
+        "route": "/mobix/prodecer"
+      },
+      {
+        "label": "Bayi",
+        "icon": "fa-light fa-store",
+        "route": "/mobix/seller"
+      },
+      {
+        "label": "Kategori",
+        "icon": "fa-light fa-list-tree",
+        "route": "/mobix/category"
+      },
+      {
+        "label": "Nakliye Firmaları",
+        "icon": "fa-light fa-truck",
+        "route": "/mobix/transport"
+      },
+      {
+        "label": "Sponsorlar",
+        "icon": "fa-light fa-crown",
+        "route": "/mobix/sponsors"
+      },
+      {
+        "type": "header",
+        "label": "MX ASSİSTAN"
+      },
+      {
+        "label": "Eklenen Listesi",
+        "icon": "fa-light fa-list",
+        "route": "/mobix/mx-assistants/added"
+      },
+      {
+        "label": "Ürün Listesi",
+        "icon": "fa-light fa-layer-group",
+        "route": "/mobix/mx-assistants/products"
+      },
+      {
+        "label": "Görsel Arama",
+        "icon": "fa-light fa-image",
+        "route": "/mobix/mx-assistants/visual-search"
+      }
+    ]
+  },
+  {
+    "id": "finance",
+    "label": "Finans",
+    "icon": "fa-light fa-wallet",
+    "children": [
+      {
+        "type": "header",
+        "label": "Finans"
+      },
+      {
+        "label": "Müşteri",
+        "icon": "fa-light fa-user",
+        "route": "/finance/customer"
+      },
+      {
+        "label": "Fatura",
+        "icon": "fa-light fa-file-invoice",
+        "route": "/finance/invoice"
+      }
+    ]
+  },
+  {
+    "id": "service",
+    "label": "Hizmetler",
+    "icon": "fa-light fa-toolbox",
+    "children": [
+      {
+        "type": "header",
+        "label": "Hizmetler"
+      },
+      {
+        "label": "Mx Nova (Bayi)",
+        "icon": "fa-light fa-store",
+        "route": "/service/mx-nova"
+      }
+    ]
+  },
+  {
+    "id": "divider-1",
+    "type": "divider"
+  },
+  {
+    "id": "mobilyabizde",
+    "label": "Mobilyan Bizde",
+    "icon": "fa-light fa-bag-shopping",
+    "children": [
+      {
+        "type": "header",
+        "label": "Mobilyan Bizde"
+      },
+      {
+        "label": "Bayiler",
+        "icon": "pi pi-chart-pie",
+        "route": "/"
+      },
+      {
+        "label": "Üreticiler",
+        "icon": "pi pi-shopping-cart",
+        "route": "/dashboard/sales"
+      },
+      {
+        "label": "Siparişler",
+        "icon": "pi pi-chart-bar",
+        "route": "/dashboard/site"
+      },
+      {
+        "label": "İstatistikleri",
+        "icon": "pi pi-mobile",
+        "route": "/dashboard/mobix"
+      }
+    ]
+  },
+  {
+    "id": "divider-1",
+    "type": "divider"
+  },
+  {
+    "id": "support",
+    "label": "Destek",
+    "icon": "fa-light fa-headset",
+    "children": [
+      {
+        "type": "header",
+        "label": "Destek"
+      },
+      {
+        "label": "Bekleyen",
+        "icon": "fa-light fa-circle-exclamation",
+        "route": "/support/1"
+      },
+      {
+        "label": "İşlemdeki",
+        "icon": "fa-light fa-spinner-scale",
+        "route": "/support/2"
+      },
+      {
+        "label": "Tamamlanan",
+        "icon": "fa-light fa-circle-check",
+        "route": "/support/3"
+      },
+      {
+        "label": "İptal",
+        "icon": "fa-light fa-circle-x",
+        "route": "/support/4"
+      }
+    ]
+  },
+  {
+    "id": "integrations",
+    "label": "Entegrasyonlar",
+    "icon": "fa-light fa-puzzle-piece",
+    "children": [
+      {
+        "type": "header",
+        "label": "Entegrasyonlar"
+      },
+      {
+        "label": "İstatistik Servisi",
+        "icon": "fa-regular fa-chart-pie",
+        "route": "/integrations/analytics"
+      },
+      {
+        "label": "Net GSM",
+        "icon": "fa-regular fa-comment-sms",
+        "route": "/integrations/analytics"
+      },
+      {
+        "label": "Instagram",
+        "icon": "fa-brands fa-instagram",
+        "route": "/integration/instagram"
+      },
+      {
+        "label": "Whatsapp",
+        "icon": "fa-brands fa-whatsapp",
+        "route": "/integrations/sent"
+      },
+      {
+        "label": "Toplu Mail",
+        "icon": "fa-thin fa-envelope-open-text",
+        "route": "/integrations/bulk-mail"
+      }
+    ]
+  },
+
+  {
+    "id": "divider-1",
+    "type": "divider"
+  },
+  {
+    "id": "kodkasasi",
+    "label": "Kod Kasası",
+    "icon": "fa-thin fa-vault",
+    "children": [
+      {
+        "type": "header",
+        "label": "Kod Kasası"
+      },
+      {
+        "label": "Kasam",
+        "icon": "fa-thin fa-fingerprint",
+        "route": "/2fauth"
+      },
+      {
+        "label": "Paylaşılanlar",
+        "icon": "fa-thin fa-rectangle-history-circle-user",
+        "route": "/2fauth/share"
+      },
+      {
+        "label": "Paylaştıklarım",
+        "icon": "fa-thin fa-share-nodes",
+        "route": "/2fauth/shared"
+      }
+    ]
+  },
+  {
+    "id": "divider-1",
+    "type": "divider"
+  },
+  {
+    "id": "server",
+    "label": "Sunucu",
+    "icon": "fa-regular fa-server",
+    "children": [
+      {
+        "type": "header",
+        "label": "Sunucu"
+      },
+      {
+        "label": "Durumu",
+        "icon": "fa-light fa-desktop",
+        "route": "/server/dashboard"
+      },
+      {
+        "label": "Hosting",
+        "icon": "fa-light fa-hard-drive",
+        "route": "/server/domain"
+      },
+      {
+        "label": "SSL",
+        "icon": "fa-regular fa-file-certificate",
+        "route": "/server/ssl"
+      },
+      {
+        "label": "Domain",
+        "icon": "fa-light fa-globe",
+        "route": "/server/domain"
+      },
+      {
+        "label": "DNS",
+        "icon": "fa-light fa-globe-pointer",
+        "route": "/server/dns"
+      },
+      {
+        "label": "Database",
+        "icon": "fa-light fa-database",
+        "route": "/server/dns"
+      },
+      {
+        "label": "Redis",
+        "icon": "fa-light fa-credit-card-front",
+        "route": "/server/dns"
+      },
+      {
+        "label": "Jobs (Görevler)",
+        "icon": "fa-light fa-gear-code",
+        "route": "/server/jobs"
+      }
+    ]
+  },
+  {
+    "id": "divider-2",
+    "type": "divider"
+  },
+  {
+    "id": "settings",
+    "label": "Ayarlar",
+    "icon": "pi pi-cog",
+    "children": [
+      {
+        "type": "header",
+        "label": "Ayarlar"
+      },
+      {
+        "label": "Genel",
+        "icon": "pi pi-sliders-h",
+        "route": "/settings/general"
+      },
+      {
+        "label": "Kullanıcılar",
+        "icon": "pi pi-users",
+        "route": "/settings/users"
+      }
+    ]
+  }
+]

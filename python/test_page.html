@@ -1,0 +1,1383 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Görsel Kazıyıcı - Test Paneli</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --primary: #6366f1;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --radius: 10px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        h1 { font-size: 1.5rem; margin: 0; }
+        .close-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            background: #fff;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+        .close-btn:hover { color: var(--danger); }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        .field { margin-bottom: 1rem; }
+        label {
+            display: block;
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-bottom: 0.35rem;
+            color: var(--text);
+        }
+        .required label::after { content: ' *'; color: var(--danger); }
+        .hint {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+        input[type="text"], input[type="number"], input[type="file"], select, textarea {
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+        }
+        textarea { resize: vertical; }
+        .inline-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: stretch;
+        }
+        .inline-group input { flex: 1; }
+        .inline-group .addon {
+            display: flex;
+            align-items: center;
+            padding: 0 0.75rem;
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 0.75rem;
+        }
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .checkbox:hover { background: #f8fafc; }
+        .checkbox input { width: 18px; height: 18px; accent-color: var(--primary); }
+        .checkbox span { font-size: 0.9rem; }
+        .checkbox small {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--danger);
+            margin-right: 0.4rem;
+            vertical-align: middle;
+        }
+        .section-title.optional::before { background: var(--text-muted); }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary {
+            background: #0f172a;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #334155; }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { background: #f8fafc; }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+        .info-box {
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: var(--radius);
+            padding: 1rem;
+            font-size: 0.85rem;
+            color: #1e3a8a;
+        }
+        .info-box ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+        .info-box li { margin-bottom: 0.25rem; }
+        .output {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: var(--radius);
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 80px;
+        }
+        .output.response {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid var(--border);
+        }
+        .copy-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .copy-bar span { font-size: 0.85rem; color: var(--text-muted); }
+        .hidden-file { display: none; }
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .tab {
+            padding: 0.4rem 0.75rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .status {
+            font-size: 0.85rem;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .status.success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; display: block; }
+        .status.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+        .status.loading { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; display: block; }
+
+        /* Progress bar */
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .progress-bar {
+            flex: 1;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6366f1, #10b981);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+        .progress-info {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            min-width: 90px;
+            text-align: right;
+        }
+
+        /* Log box */
+        .log-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: var(--radius);
+            padding: 0.85rem 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-bottom: 1rem;
+        }
+        .log-box .log-line { padding: 0.1rem 0; }
+        .log-box .log-line.info { color: #93c5fd; }
+        .log-box .log-line.success { color: #6ee7b7; }
+        .log-box .log-line.error { color: #fca5a5; }
+        .log-box .log-line.warn { color: #fcd34d; }
+        .log-box .log-line .ts { color: #64748b; margin-right: 0.5rem; }
+
+        /* Bulk actions */
+        .bulk-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .bulk-actions .checkbox { padding: 0.4rem 0.6rem; }
+        .bulk-count {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Results table */
+        .results-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .results-table th, .results-table td {
+            border-bottom: 1px solid var(--border);
+            padding: 0.5rem 0.6rem;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .results-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            position: sticky;
+            top: 0;
+        }
+        .results-table tr.failed { color: var(--danger); }
+        .results-table img.thumb {
+            width: 64px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #f1f5f9;
+            display: block;
+        }
+        .results-table .src-cell {
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .results-table .src-cell a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .results-table .src-cell a:hover { text-decoration: underline; }
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.45rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .badge.ok { background: #d1fae5; color: #065f46; }
+        .badge.fail { background: #fee2e2; color: #991b1b; }
+        .badge.warn { background: #fef3c7; color: #92400e; }
+        .empty-state {
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Websitesinden Görsel Yükle</h1>
+            <button class="close-btn" title="Kapat" type="button">×</button>
+        </header>
+
+        <form id="scraperForm">
+            <div class="card">
+                <div class="section-title required">Hedef & İndirme</div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="url">Websitesi</label>
+                        <input type="text" id="url" name="url" placeholder="https://example.com">
+                        <span class="hint">Tek sayfa taranacaksa URL girin. JSON URL listesi veya download listesi kullanıyorsanız boş bırakabilirsiniz.</span>
+                    </div>
+                    <div class="field">
+                        <label for="download">İndirme Dizini</label>
+                        <input type="text" id="download" name="download" placeholder="./indirilenler">
+                        <span class="hint">Geçerli görsellerin indirileceği klasör.</span>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="urls_json">Tarama URL'leri (JSON)</label>
+                        <textarea id="urls_json" name="urls_json" rows="4" placeholder='["https://example.com/page1", "https://example.com/page2"]'></textarea>
+                        <span class="hint">JSON dizi veya satır başına bir URL. Scraper bunu JSON olarak alır ve her URL'i tarar.</span>
+                    </div>
+                    <div class="field">
+                        <label for="download_list">Görsel Listesi Dosyası</label>
+                        <div class="inline-group">
+                            <input type="text" id="download_list" name="download_list" placeholder="resimler.txt" readonly>
+                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('download_list_input').click()">Seç</button>
+                            <input type="file" id="download_list_input" class="hidden-file" accept=".txt,.json">
+                        </div>
+                        <span class="hint">Doğrudan indirilecek resim URL'leri. <code>--download</code> zorunludur.</span>
+                    </div>
+                </div>
+
+                <div class="field" style="margin-top:1rem;">
+                    <label for="min_width">Görsel Genişliği (Önerilen)</label>
+                    <div class="inline-group">
+                        <input type="number" id="min_width" name="min_width" value="1000" min="0">
+                        <span class="addon">px</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Görsel Filtreleri</div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="min_height">Min Yükseklik</label>
+                        <div class="inline-group">
+                            <input type="number" id="min_height" name="min_height" value="0" min="0">
+                            <span class="addon">px</span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="min_area">Min Piksel Alanı</label>
+                        <input type="number" id="min_area" name="min_area" value="0" min="0">
+                        <span class="hint">Genişlik × Yükseklik. 0 = devre dışı.</span>
+                    </div>
+                    <div class="field">
+                        <label for="max_bytes">Max Dosya Boyutu</label>
+                        <input type="number" id="max_bytes" name="max_bytes" value="1000000" min="1000">
+                        <span class="hint">Bayt cinsinden. Varsayılan 1.000.000 (~1 MB).</span>
+                    </div>
+                    <div class="field">
+                        <label for="formats">Formatlar</label>
+                        <input type="text" id="formats" name="formats" placeholder="jpg,png,webp,avif">
+                        <span class="hint">Boş bırakılırsa desteklenen tüm formatlar alınır.</span>
+                    </div>
+                    <div class="field">
+                        <label for="aspect_ratio">En-Boy Oranı</label>
+                        <input type="text" id="aspect_ratio" name="aspect_ratio" list="aspect_ratios" placeholder="square, portrait, landscape, 16:9">
+                        <datalist id="aspect_ratios">
+                            <option value="square">
+                            <option value="portrait">
+                            <option value="landscape">
+                            <option value="widescreen">
+                            <option value="tv">
+                            <option value="16:9">
+                            <option value="4:3">
+                            <option value="3:4">
+                            <option value="1:1">
+                        </datalist>
+                    </div>
+                    <div class="field">
+                        <label for="aspect_tolerance">Oran Toleransı</label>
+                        <input type="number" id="aspect_tolerance" name="aspect_tolerance" value="0.05" step="0.01" min="0" max="1">
+                    </div>
+                </div>
+                <div class="field" style="margin-top:1rem;">
+                    <label for="url_filter">URL Filtresi (Regex)</label>
+                    <input type="text" id="url_filter" name="url_filter" placeholder="/uploads/.*\.(jpg|png)$">
+                </div>
+                <div class="checkbox-group" style="margin-top:1rem;">
+                    <label class="checkbox">
+                        <input type="checkbox" id="include_duplicates" name="include_duplicates">
+                        <div>
+                            <span>Tekrarları Dahil Et</span>
+                            <small>Aynı URL'den birden fazla görseli filtrelemez.</small>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="browser" name="browser">
+                        <div>
+                            <span>Browser Modu (Playwright)</span>
+                            <small>JavaScript ile yüklenen lazy-load görselleri için.</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Kaynak Tipleri</div>
+                <div class="checkbox-group">
+                    <label class="checkbox">
+                        <input type="checkbox" id="type_img" name="type_img" checked>
+                        <div>
+                            <span>Sayfadaki tüm resimleri ara</span>
+                            <small>&lt;img&gt;, srcset, data-src, data-lazy vb.</small>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="a_href" name="a_href">
+                        <div>
+                            <span>&lt;a href="..."&gt; içinde bulunan resimleri ara</span>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="a_data_fancybox" name="a_data_fancybox">
+                        <div>
+                            <span>Fancybox için kullanılan resimleri ara</span>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="a_data_image" name="a_data_image">
+                        <div>
+                            <span>&lt;a data-image="..."&gt; içinde belirtilen resimleri ara</span>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="background_url" name="background_url">
+                        <div>
+                            <span>CSS background-image olarak kullanılan resimleri ara</span>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="og_meta" name="og_meta">
+                        <div>
+                            <span>og:image / twitter:image meta tag'lerini ara</span>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="video_poster" name="video_poster">
+                        <div>
+                            <span>&lt;video poster="..."&gt; poster resimlerini ara</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Metadata & Analiz</div>
+                <div class="checkbox-group">
+                    <label class="checkbox">
+                        <input type="checkbox" id="extract_exif" name="extract_exif">
+                        <div>
+                            <span>EXIF & Renk Analizi</span>
+                            <small>EXIF, dominant_colors ve average_color çıkarır.</small>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="phash" name="phash">
+                        <div>
+                            <span>Perceptual Hash (pHash)</span>
+                            <small>Benzer görsel tespiti ve SHA-1 hesaplar.</small>
+                        </div>
+                    </label>
+                </div>
+                <div class="grid-2" style="margin-top:1rem;">
+                    <div class="field">
+                        <label for="phash_threshold">pHash Eşik Değeri</label>
+                        <input type="number" id="phash_threshold" name="phash_threshold" value="5" min="0">
+                    </div>
+                    <div class="field">
+                        <label for="cache_dir">Cache Dizini</label>
+                        <input type="text" id="cache_dir" name="cache_dir" placeholder="./cache">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Görsel İşleme</div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="resize">Boyutlandırma (WxH)</label>
+                        <input type="text" id="resize" name="resize" placeholder="800x600, 800x, x600">
+                    </div>
+                    <div class="field">
+                        <label for="resize_mode">Resize Modu</label>
+                        <select id="resize_mode" name="resize_mode">
+                            <option value="contain" selected>Contain</option>
+                            <option value="cover">Cover</option>
+                            <option value="stretch">Stretch</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="resize_crop">Kırpma Anchor (Cover)</label>
+                        <select id="resize_crop" name="resize_crop">
+                            <option value="center" selected>Center</option>
+                            <option value="top">Top</option>
+                            <option value="bottom">Bottom</option>
+                            <option value="left">Left</option>
+                            <option value="right">Right</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="webp_quality">WebP Kalite</label>
+                        <input type="number" id="webp_quality" name="webp_quality" value="85" min="0" max="100">
+                    </div>
+                </div>
+                <div class="checkbox-group" style="margin-top:1rem;">
+                    <label class="checkbox">
+                        <input type="checkbox" id="convert_webp" name="convert_webp">
+                        <div>
+                            <span>WebP'ye Dönüştür</span>
+                            <small>İndirilen görselleri otomatik WebP formatına çevirir.</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Sıralama & Kaynak Filtresi</div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="sort_by">Sıralama Alanı</label>
+                        <select id="sort_by" name="sort_by">
+                            <option value="" selected>—</option>
+                            <option value="width">Genişlik</option>
+                            <option value="height">Yükseklik</option>
+                            <option value="area">Alan</option>
+                            <option value="bytes">Dosya Boyutu</option>
+                            <option value="format">Format</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="sort_order">Sıralama Yönü</label>
+                        <select id="sort_order" name="sort_order">
+                            <option value="desc" selected>Büyükten Küçüğe</option>
+                            <option value="asc">Küçükten Büyüğe</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="source_types">Sadece Kaynak Tipleri</label>
+                        <input type="text" id="source_types" name="source_types" placeholder="img:src,meta:og:image">
+                    </div>
+                    <div class="field">
+                        <label for="exclude_source_types">Hariç Kaynak Tipleri</label>
+                        <input type="text" id="exclude_source_types" name="exclude_source_types" placeholder="data-original,background">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title optional">Browser & Retry</div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="scroll_step">Scroll Adımı (px)</label>
+                        <input type="number" id="scroll_step" name="scroll_step" value="300" min="1">
+                    </div>
+                    <div class="field">
+                        <label for="scroll_max">Max Scroll Sayısı</label>
+                        <input type="number" id="scroll_max" name="scroll_max" value="20" min="0">
+                    </div>
+                    <div class="field">
+                        <label for="scroll_delay">Scroll Gecikmesi (ms)</label>
+                        <input type="number" id="scroll_delay" name="scroll_delay" value="100" min="0">
+                    </div>
+                    <div class="field">
+                        <label for="retries">Retry Sayısı</label>
+                        <input type="number" id="retries" name="retries" value="3" min="0">
+                    </div>
+                </div>
+                <div class="checkbox-group" style="margin-top:1rem;">
+                    <label class="checkbox">
+                        <input type="checkbox" id="skip_existing_sha1" name="skip_existing_sha1">
+                        <div>
+                            <span>SHA1'e Göre Tekrar İndirmeyi Atla</span>
+                            <small>Aynı dosya indirme dizininde varsa atlar.</small>
+                        </div>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" id="classify" name="classify">
+                        <div>
+                            <span>Otomatik Etiketleme</span>
+                            <small>Basit kurallarla logo, banner, ürün, thumbnail, fotoğraf vb. etiketler.</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card info-box">
+                <strong>Özellikler:</strong>
+                <ul>
+                    <li>Web sitesindeki tüm görselleri algılar ve sıralar.</li>
+                    <li>Görselin URL'sini, formatını ve çözünürlüğünü görüntüler.</li>
+                    <li>Belirli en-boy oranı, dosya boyutu ve formatlara göre filtreleme.</li>
+                    <li>Playwright ile dinamik (JavaScript) siteleri destekler.</li>
+                    <li>EXIF, renk analizi ve pHash ile benzer görsel tespiti.</li>
+                    <li>İndirirken boyutlandırma, kırpma ve WebP dönüşümü.</li>
+                    <li>SHA1 tabanlı tekrar indirmeyi atlama ve otomatik etiketleme.</li>
+                    <li><strong>Canlı akış:</strong> ilerleme çubuğu ve anlık loglar ile süreç takibi.</li>
+                    <li><strong>Toplu seçim:</strong> sonuçlardan işaretlediklerinizi ayrı indirin.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="tabs">
+                    <div class="tab active" data-tab="commandTab">Komut</div>
+                    <div class="tab" data-tab="jsonTab">JSON Payload</div>
+                </div>
+                <div class="panel active" id="commandTab">
+                    <div class="copy-bar">
+                        <span>Oluşturulan komut:</span>
+                        <button type="button" class="btn btn-secondary" id="copyBtn">Kopyala</button>
+                    </div>
+                    <div class="output" id="commandOutput">python scraper.py</div>
+                </div>
+                <div class="panel" id="jsonTab">
+                    <div class="copy-bar">
+                        <span>Gönderilecek JSON:</span>
+                        <button type="button" class="btn btn-secondary" id="copyJsonBtn">Kopyala</button>
+                    </div>
+                    <div class="output response" id="jsonOutput">{}</div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-secondary" id="resetBtn">Sıfırla</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">▶ Görsel Getir</button>
+                </div>
+            </div>
+
+            <div id="statusBox" class="status"></div>
+
+            <!-- Live results card -->
+            <div class="card" id="resultsCard" style="display:none;">
+                <div class="section-title optional">Canlı Durum & Sonuçlar</div>
+                <div class="progress-wrap">
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="progress-info" id="progressInfo">0%</div>
+                </div>
+                <div class="log-box" id="logBox"></div>
+
+                <div class="bulk-actions">
+                    <label class="checkbox">
+                        <input type="checkbox" id="selectAll">
+                        <div><span>Tümünü Seç</span></div>
+                    </label>
+                    <span class="bulk-count" id="bulkCount">0 seçili</span>
+                    <span class="bulk-count" id="resultCount" style="margin-right:auto;">0 sonuç</span>
+                    <button type="button" class="btn btn-primary" id="bulkDownloadBtn" disabled>Seçilenleri İndir</button>
+                    <button type="button" class="btn btn-secondary" id="clearResultsBtn">Temizle</button>
+                </div>
+
+                <div class="results-table-wrap">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;">Seç</th>
+                                <th style="width:80px;">Önizleme</th>
+                                <th>Kaynak</th>
+                                <th>Çözünürlük</th>
+                                <th>Boyut</th>
+                                <th>Format</th>
+                                <th>Etiket</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <tr><td colspan="8" class="empty-state">Henüz sonuç yok.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" id="responseCard" style="display:none;">
+                <div class="copy-bar">
+                    <span>Sunucu yanıtı:</span>
+                    <button type="button" class="btn btn-secondary" id="copyResponseBtn">Kopyala</button>
+                </div>
+                <pre class="output response" id="responseOutput"></pre>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const API_ENDPOINT = '/api/scraper';
+
+        const downloadListInput = document.getElementById('download_list_input');
+        let downloadListContent = '';
+
+        // Results state
+        let results = [];            // array of {data, failed}
+        let selectedIndices = new Set();
+        let totalImages = 0;
+        let processedImages = 0;
+
+        downloadListInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) {
+                downloadListContent = '';
+                document.getElementById('download_list').value = '';
+                updateOutputs();
+                return;
+            }
+            document.getElementById('download_list').value = file.name;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                downloadListContent = evt.target.result;
+                updateOutputs();
+            };
+            reader.readAsText(file);
+        });
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        function parseUrlsJson(raw) {
+            if (!raw) return [];
+            const trimmed = raw.trim();
+            if (!trimmed) return [];
+            if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) {
+                        return parsed.filter(item => item).map(String);
+                    }
+                    if (parsed && typeof parsed === 'object') {
+                        return Object.values(parsed).filter(item => item).map(String);
+                    }
+                } catch {
+                    return [];
+                }
+            }
+            return trimmed.split(/\n/).map(line => line.trim()).filter(Boolean);
+        }
+
+        function buildPayload() {
+            const form = document.getElementById('scraperForm');
+            const fd = new FormData(form);
+
+            const textFields = [
+                'url', 'download', 'min_width', 'min_height',
+                'min_area', 'max_bytes', 'formats', 'aspect_ratio', 'aspect_tolerance',
+                'url_filter', 'phash_threshold', 'cache_dir', 'download_list',
+                'resize', 'resize_mode', 'resize_crop', 'webp_quality',
+                'sort_by', 'sort_order', 'source_types', 'exclude_source_types',
+                'scroll_step', 'scroll_max', 'scroll_delay', 'retries'
+            ];
+
+            const payload = {};
+
+            textFields.forEach(key => {
+                let val = fd.get(key);
+                if (val === '' || val === null) return;
+                if (['min_width','min_height','min_area','max_bytes','phash_threshold','webp_quality','scroll_step','scroll_max','scroll_delay','retries'].includes(key)) {
+                    val = parseInt(val, 10);
+                }
+                if (key === 'aspect_tolerance') {
+                    val = parseFloat(val);
+                }
+                payload[key] = val;
+            });
+
+            const urlsJson = parseUrlsJson(fd.get('urls_json'));
+            if (urlsJson.length) {
+                payload.urls_json = urlsJson;
+            }
+
+            if (downloadListContent) {
+                payload.download_list_content = downloadListContent;
+            }
+
+            const flags = [
+                'include_duplicates', 'browser', 'type_img', 'a_href', 'a_data_fancybox',
+                'a_data_image', 'background_url', 'og_meta', 'video_poster',
+                'extract_exif', 'phash', 'convert_webp', 'skip_existing_sha1', 'classify'
+            ];
+            flags.forEach(key => {
+                payload[key] = !!fd.get(key);
+            });
+
+            payload.stream = true;
+            return payload;
+        }
+
+        function buildCommand() {
+            const payload = buildPayload();
+            const parts = ['python scraper.py'];
+
+            if (payload.url) parts.push(quote(payload.url));
+            if (payload.urls_json?.length) {
+                parts.push('--urls_json ' + quote(JSON.stringify(payload.urls_json)));
+            }
+
+            const textFields = [
+                'download', 'min_width', 'min_height',
+                'min_area', 'max_bytes', 'formats', 'aspect_ratio', 'aspect_tolerance',
+                'url_filter', 'phash_threshold', 'cache_dir', 'download_list',
+                'resize', 'resize_mode', 'resize_crop', 'webp_quality',
+                'sort_by', 'sort_order', 'source_types', 'exclude_source_types',
+                'scroll_step', 'scroll_max', 'scroll_delay', 'retries'
+            ];
+
+            textFields.forEach(key => {
+                if (key in payload) {
+                    parts.push('--' + key + ' ' + quote(payload[key]));
+                }
+            });
+
+            const flags = [
+                'include_duplicates', 'browser', 'type_img', 'a_href', 'a_data_fancybox',
+                'a_data_image', 'background_url', 'og_meta', 'video_poster',
+                'extract_exif', 'phash', 'convert_webp', 'skip_existing_sha1', 'classify', 'stream'
+            ];
+            flags.forEach(key => {
+                if (payload[key]) parts.push('--' + key);
+            });
+
+            return parts.join(' ');
+        }
+
+        function quote(v) {
+            const s = String(v);
+            return s.includes(' ') ? '"' + s + '"' : s;
+        }
+
+        function updateOutputs() {
+            const payload = buildPayload();
+            document.getElementById('commandOutput').textContent = buildCommand();
+            document.getElementById('jsonOutput').textContent = JSON.stringify(payload, null, 2);
+        }
+
+        document.getElementById('scraperForm').addEventListener('input', updateOutputs);
+        document.getElementById('scraperForm').addEventListener('change', updateOutputs);
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('commandOutput').textContent).then(() => {
+                flashBtn('copyBtn', 'Kopyalandı', 'Kopyala');
+            });
+        });
+
+        document.getElementById('copyJsonBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('jsonOutput').textContent).then(() => {
+                flashBtn('copyJsonBtn', 'Kopyalandı', 'Kopyala');
+            });
+        });
+
+        function flashBtn(id, temp, original) {
+            const btn = document.getElementById(id);
+            btn.textContent = temp;
+            setTimeout(() => btn.textContent = original, 1200);
+        }
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            document.getElementById('scraperForm').reset();
+            downloadListContent = '';
+            document.getElementById('min_width').value = 1000;
+            document.getElementById('max_bytes').value = 1000000;
+            document.getElementById('aspect_tolerance').value = 0.05;
+            document.getElementById('phash_threshold').value = 5;
+            document.getElementById('webp_quality').value = 85;
+            document.getElementById('scroll_step').value = 300;
+            document.getElementById('scroll_max').value = 20;
+            document.getElementById('scroll_delay').value = 100;
+            document.getElementById('retries').value = 3;
+            document.getElementById('type_img').checked = true;
+            updateOutputs();
+        });
+
+        function showStatus(message, type) {
+            const box = document.getElementById('statusBox');
+            box.textContent = message;
+            box.className = 'status ' + type;
+        }
+
+        function hideStatus() {
+            const box = document.getElementById('statusBox');
+            box.className = 'status';
+            box.textContent = '';
+        }
+
+        // ---------- Live results / streaming ----------
+        const resultsCard = document.getElementById('resultsCard');
+        const resultsBody = document.getElementById('resultsBody');
+        const logBox = document.getElementById('logBox');
+        const progressFill = document.getElementById('progressFill');
+        const progressInfo = document.getElementById('progressInfo');
+
+        function resetResults() {
+            results = [];
+            selectedIndices.clear();
+            totalImages = 0;
+            processedImages = 0;
+            resultsBody.innerHTML = '<tr><td colspan="8" class="empty-state">Henüz sonuç yok.</td></tr>';
+            logBox.innerHTML = '';
+            progressFill.style.width = '0%';
+            progressInfo.textContent = '0%';
+            updateBulkCount();
+            document.getElementById('responseOutput').textContent = '';
+            document.getElementById('responseCard').style.display = 'none';
+        }
+
+        function appendLog(message, level) {
+            const line = document.createElement('div');
+            line.className = 'log-line ' + (level || 'info');
+            const ts = new Date().toLocaleTimeString('tr-TR');
+            line.innerHTML = '<span class="ts">' + ts + '</span>' + escapeHtml(message);
+            logBox.appendChild(line);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        function updateProgress() {
+            let pct = 0;
+            if (totalImages > 0) {
+                pct = Math.min(100, Math.round((processedImages / totalImages) * 100));
+            }
+            progressFill.style.width = pct + '%';
+            progressInfo.textContent = processedImages + ' / ' + totalImages + ' (' + pct + '%)';
+        }
+
+        function addResultRow(item) {
+            const idx = results.length;
+            results.push(item);
+            const tr = document.createElement('tr');
+            if (item.failed) tr.className = 'failed';
+
+            const failed = item.failed;
+            const src = failed ? failed.src : item.data.src;
+
+            // Checkbox cell
+            const tdCheck = document.createElement('td');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.disabled = !!failed;
+            cb.dataset.idx = idx;
+            cb.addEventListener('change', () => {
+                if (cb.checked) selectedIndices.add(idx); else selectedIndices.delete(idx);
+                updateBulkCount();
+            });
+            tdCheck.appendChild(cb);
+            tr.appendChild(tdCheck);
+
+            // Thumbnail
+            const tdThumb = document.createElement('td');
+            const img = document.createElement('img');
+            img.className = 'thumb';
+            img.loading = 'lazy';
+            img.src = src;
+            img.onerror = function() { this.style.visibility = 'hidden'; };
+            tdThumb.appendChild(img);
+            tr.appendChild(tdThumb);
+
+            // Source
+            const tdSrc = document.createElement('td');
+            tdSrc.className = 'src-cell';
+            const a = document.createElement('a');
+            a.href = src;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = src;
+            tdSrc.appendChild(a);
+            tr.appendChild(tdSrc);
+
+            // Resolution
+            const tdRes = document.createElement('td');
+            if (failed) tdRes.textContent = (failed.width || '-') + '×' + (failed.height || '-');
+            else tdRes.textContent = (item.data.width || '-') + '×' + (item.data.height || '-');
+            tr.appendChild(tdRes);
+
+            // Size
+            const tdSize = document.createElement('td');
+            const bytes = failed ? '-' : item.data.bytes;
+            tdSize.textContent = bytes ? formatBytes(bytes) : '-';
+            tr.appendChild(tdSize);
+
+            // Format
+            const tdFmt = document.createElement('td');
+            tdFmt.textContent = failed ? '-' : (item.data.format || '-');
+            tr.appendChild(tdFmt);
+
+            // Label
+            const tdLabel = document.createElement('td');
+            if (failed) tdLabel.textContent = '-';
+            else tdLabel.textContent = item.data.primary_label || (item.data.labels && item.data.labels.join(', ')) || '-';
+            tr.appendChild(tdLabel);
+
+            // Status
+            const tdStatus = document.createElement('td');
+            const badge = document.createElement('span');
+            if (failed) {
+                badge.className = 'badge fail';
+                badge.textContent = 'Başarısız';
+                tdStatus.title = failed.reason || '';
+                tdStatus.appendChild(badge);
+                const small = document.createElement('div');
+                small.style.fontSize = '0.72rem';
+                small.style.color = 'var(--text-muted)';
+                small.textContent = failed.reason || '';
+                small.style.maxWidth = '220px';
+                small.style.whiteSpace = 'normal';
+                tdStatus.appendChild(small);
+            } else if (item.data.skipped) {
+                badge.className = 'badge warn';
+                badge.textContent = 'Atlandı';
+                tdStatus.appendChild(badge);
+            } else if (item.data.downloaded_path) {
+                badge.className = 'badge ok';
+                badge.textContent = 'İndirildi';
+                tdStatus.appendChild(badge);
+            } else {
+                badge.className = 'badge ok';
+                badge.textContent = 'Geçerli';
+                tdStatus.appendChild(badge);
+            }
+            tr.appendChild(tdStatus);
+
+            // remove empty state
+            const empty = resultsBody.querySelector('.empty-state');
+            if (empty) empty.parentElement.removeChild(empty);
+            resultsBody.appendChild(tr);
+        }
+
+        function formatBytes(b) {
+            if (!b) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let i = 0;
+            while (b >= 1024 && i < units.length - 1) { b /= 1024; i++; }
+            return b.toFixed(b < 10 ? 1 : 0) + ' ' + units[i];
+        }
+
+        function updateBulkCount() {
+            const validCount = results.filter(r => !r.failed).length;
+            document.getElementById('bulkCount').textContent = selectedIndices.size + ' seçili';
+            document.getElementById('resultCount').textContent = results.length + ' sonuç (' + validCount + ' geçerli)';
+            document.getElementById('bulkDownloadBtn').disabled = selectedIndices.size === 0;
+            const selectAll = document.getElementById('selectAll');
+            const allCheckboxes = resultsBody.querySelectorAll('input[type=checkbox]:not(:disabled)');
+            if (selectedIndices.size === 0) selectAll.checked = false;
+            else if (selectedIndices.size === allCheckboxes.length) selectAll.checked = true;
+            else selectAll.checked = false;
+        }
+
+        document.getElementById('selectAll').addEventListener('change', (e) => {
+            const checked = e.target.checked;
+            const boxes = resultsBody.querySelectorAll('input[type=checkbox]:not(:disabled)');
+            selectedIndices.clear();
+            boxes.forEach(cb => {
+                cb.checked = checked;
+                if (checked) selectedIndices.add(parseInt(cb.dataset.idx, 10));
+            });
+            updateBulkCount();
+        });
+
+        document.getElementById('clearResultsBtn').addEventListener('click', () => {
+            resetResults();
+            resultsCard.style.display = 'none';
+        });
+
+        function handleEvent(event) {
+            switch (event.event) {
+                case 'scan_start':
+                    totalImages += event.total_images || 0;
+                    appendLog((event.source === 'download_list' ? 'İndirme listesi başladı' : 'Tarama başladı: ' + (event.url || '')) + ' (' + (event.total_images || 0) + ' görsel)', 'info');
+                    updateProgress();
+                    break;
+                case 'image_progress':
+                    processedImages = Math.max(processedImages, event.current || 0);
+                    updateProgress();
+                    break;
+                case 'image_result':
+                    addResultRow({data: event.data, failed: null});
+                    processedImages = Math.max(processedImages, results.length + results.filter(r => r.failed).length);
+                    updateProgress();
+                    updateBulkCount();
+                    appendLog('Görsel bulundu: ' + (event.data.src || '') + ' (' + (event.data.width || '-') + '×' + (event.data.height || '-') + ')', 'success');
+                    break;
+                case 'image_failed':
+                    addResultRow({data: {}, failed: event.data});
+                    updateBulkCount();
+                    appendLog('Başarısız: ' + (event.data.src || '') + ' — ' + (event.data.reason || ''), 'error');
+                    break;
+                case 'scan_complete':
+                    appendLog((event.source === 'download_list' ? 'İndirme listesi tamamlandı' : 'Tarama tamamlandı: ' + (event.url || '')) + ' — ' + (event.success_count || 0) + ' başarılı, ' + (event.failed_count || 0) + ' başarısız', 'success');
+                    break;
+                case 'complete':
+                    handleFinalJson({success: event.success, failed: event.failed});
+                    break;
+                default:
+                    appendLog('Bilinmeyen olay: ' + JSON.stringify(event), 'warn');
+            }
+        }
+
+        function handleFinalJson(data) {
+            const out = document.getElementById('responseOutput');
+            if (data && typeof data === 'object') {
+                out.textContent = JSON.stringify(data, null, 2);
+            } else {
+                out.textContent = String(data);
+            }
+            document.getElementById('responseCard').style.display = 'block';
+        }
+
+        async function readNdjsonStream(response) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let sawEvent = false;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                let nl;
+                while ((nl = buffer.indexOf('\n')) >= 0) {
+                    const line = buffer.slice(0, nl).trim();
+                    buffer = buffer.slice(nl + 1);
+                    if (!line) continue;
+                    try {
+                        const obj = JSON.parse(line);
+                        if (obj && obj.event) {
+                            sawEvent = true;
+                            handleEvent(obj);
+                        }
+                    } catch (e) {
+                        // ignore non-JSON lines
+                    }
+                }
+            }
+            const remaining = buffer.trim();
+            if (remaining) {
+                try {
+                    const obj = JSON.parse(remaining);
+                    if (obj && obj.event) {
+                        sawEvent = true;
+                        handleEvent(obj);
+                    } else if (!sawEvent) {
+                        handleFinalJson(obj);
+                    }
+                } catch (e) {
+                    if (!sawEvent) handleFinalJson(remaining);
+                }
+            }
+        }
+
+        // Submit
+        document.getElementById('scraperForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            // stop any previous in-flight bulk download
+            if (window._bulkAbort) { try { window._bulkAbort.abort(); } catch (_) {} }
+            const payload = buildPayload();
+
+            if (!payload.url && !payload.urls_json?.length && !payload.download_list_content) {
+                showStatus('Lütfen tek URL, JSON URL listesi veya görsel listesi dosyasından en az birini girin.', 'error');
+                return;
+            }
+
+            if (payload.download_list_content && !payload.download) {
+                showStatus('Görsel listesi indirmesi için İndirme Dizini girmelisiniz.', 'error');
+                return;
+            }
+
+            hideStatus();
+            showStatus('İstek gönderiliyor...', 'loading');
+            document.getElementById('submitBtn').disabled = true;
+            resultsCard.style.display = 'block';
+            resetResults();
+            appendLog('İstek gönderildi: ' + API_ENDPOINT, 'info');
+
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson, application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok && !response.body) {
+                    const text = await response.text();
+                    showStatus('Sunucu hatası: HTTP ' + response.status, 'error');
+                    handleFinalJson(text);
+                    return;
+                }
+
+                await readNdjsonStream(response);
+
+                if (response.ok) {
+                    showStatus('İstek tamamlandı.', 'success');
+                } else {
+                    showStatus('Sunucu hatası: HTTP ' + response.status, 'error');
+                }
+            } catch (err) {
+                showStatus('İstek gönderilemedi: ' + err.message, 'error');
+                appendLog('Hata: ' + err.message, 'error');
+            } finally {
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+
+        document.getElementById('copyResponseBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('responseOutput').textContent).then(() => {
+                flashBtn('copyResponseBtn', 'Kopyalandı', 'Kopyala');
+            });
+        });
+
+        // Bulk download
+        document.getElementById('bulkDownloadBtn').addEventListener('click', async function() {
+            if (selectedIndices.size === 0) return;
+            const selected = Array.from(selectedIndices).map(i => results[i]).filter(r => r && !r.failed && r.data && r.data.src);
+            if (!selected.length) {
+                showStatus('Geçerli görsel seçilmedi.', 'error');
+                return;
+            }
+            const downloadDir = document.getElementById('download').value || './bulk_download';
+            const base = buildPayload();
+            const urls = selected.map(r => r.data.src);
+
+            const bulkPayload = {
+                download: downloadDir,
+                download_list_content: urls.join('\n'),
+                stream: true,
+                min_width: base.min_width ?? 0,
+                min_height: base.min_height ?? 0,
+                min_area: base.min_area ?? 0,
+                max_bytes: base.max_bytes ?? 1000000,
+                formats: base.formats,
+                url_filter: base.url_filter,
+                resize: base.resize,
+                resize_mode: base.resize_mode,
+                resize_crop: base.resize_crop,
+                convert_webp: base.convert_webp,
+                webp_quality: base.webp_quality,
+                retries: base.retries,
+                skip_existing_sha1: base.skip_existing_sha1,
+                classify: base.classify,
+                phash: base.phash,
+            };
+
+            showStatus(selected.length + ' görsel indiriliyor...', 'loading');
+            document.getElementById('bulkDownloadBtn').disabled = true;
+            resultsCard.style.display = 'block';
+            // reset progress for bulk download
+            totalImages = 0;
+            processedImages = 0;
+            progressFill.style.width = '0%';
+            progressInfo.textContent = '0%';
+            appendLog('Toplu indirme başladı (' + selected.length + ' görsel) → ' + downloadDir, 'info');
+
+            window._bulkAbort = new AbortController();
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson, application/json' },
+                    body: JSON.stringify(bulkPayload),
+                    signal: window._bulkAbort.signal
+                });
+                await readNdjsonStream(response);
+                if (response.ok) {
+                    showStatus('Toplu indirme tamamlandı.', 'success');
+                } else {
+                    showStatus('Toplu indirme hatası: HTTP ' + response.status, 'error');
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    appendLog('Toplu indirme iptal edildi.', 'warn');
+                } else {
+                    showStatus('Toplu indirme hatası: ' + err.message, 'error');
+                    appendLog('Hata: ' + err.message, 'error');
+                }
+            } finally {
+                document.getElementById('bulkDownloadBtn').disabled = selectedIndices.size === 0;
+                window._bulkAbort = null;
+            }
+        });
+
+        updateOutputs();
+    </script>
+</body>
+</html>

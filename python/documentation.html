@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelişmiş Görsel Kazıyıcı (Image Scraper) Dokümantasyonu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --bg: #0F172A;
+            --surface: #1E293B;
+            --surface-2: #243044;
+            --text: #F8FAFC;
+            --text-muted: #94A3B8;
+            --code-bg: #0B1120;
+            --accent: #38BDF8;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            padding: 3rem 0 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .layout {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 1rem;
+            flex: 0 0 240px;
+            width: 240px;
+            max-height: calc(100vh - 2rem);
+            overflow-y: auto;
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+        .sidebar h3 {
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            color: var(--accent);
+            font-size: 1rem;
+        }
+
+        .sidebar ol {
+            margin: 0;
+            padding-left: 1.2rem;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            line-height: 1.55;
+        }
+        .sidebar ol li { margin-bottom: 0.3rem; }
+        .sidebar a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+        .sidebar a:hover { color: var(--accent); }
+        .sidebar a.active { color: var(--accent); font-weight: 600; }
+
+        main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        h1 {
+            font-size: 2.75rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #818CF8, #C084FC);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        nav.toc {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 3rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        nav.toc h3 { margin-top: 0; color: var(--accent); }
+        nav.toc ol { margin: 0; padding-left: 1.4rem; color: var(--text-muted); }
+        nav.toc a { color: var(--text-muted); text-decoration: none; }
+        nav.toc a:hover { color: var(--accent); }
+
+        @media (max-width: 820px) {
+            .layout { flex-direction: column; }
+            .sidebar {
+                position: static;
+                width: 100%;
+                max-height: none;
+                flex: none;
+            }
+        }
+
+        h2 {
+            font-size: 1.85rem;
+            color: var(--text);
+            margin-top: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            scroll-margin-top: 2rem;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 28px;
+            background-color: var(--primary);
+            border-radius: 4px;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            color: var(--accent);
+            margin-top: 1.5rem;
+            scroll-margin-top: 2rem;
+        }
+
+        h4 {
+            font-size: 1.05rem;
+            color: var(--text);
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p, ul, ol {
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        ul, ol { padding-left: 1.6rem; }
+        li { margin-bottom: 0.4rem; }
+        strong { color: var(--text); }
+        a { color: var(--accent); }
+
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        code {
+            font-family: 'Fira Code', monospace;
+            background-color: rgba(255,255,255,0.08);
+            color: #A78BFA;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            padding: 1.25rem 1.5rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            font-size: 0.92rem;
+        }
+
+        pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #E2E8F0;
+        }
+
+        pre code .comment { color: #64748B; }
+        pre code .var { color: #FCD34D; }
+        pre code .str { color: #86EFAC; }
+        pre code .key { color: #F0ABFC; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+            background: var(--surface);
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            vertical-align: top;
+        }
+
+        th {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:hover td { background: rgba(255,255,255,0.015); }
+
+        td code { white-space: nowrap; }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background-color: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            white-space: nowrap;
+        }
+        .badge.success { background-color: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .badge.warning { background-color: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .badge.danger  { background-color: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .badge.neutral { background-color: rgba(148, 163, 184, 0.1); color: var(--text-muted); }
+        
+        .step {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .step-number {
+            background: var(--primary);
+            color: white;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .callout {
+            border-left: 4px solid var(--primary);
+            background: var(--surface);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.25rem 0;
+        }
+        .callout.warning { border-left-color: var(--warning); }
+        .callout.danger  { border-left-color: var(--danger); }
+        .callout.success { border-left-color: var(--success); }
+        .callout.tip     { border-left-color: var(--accent); }
+        .callout strong { display: block; margin-bottom: 0.25rem; }
+        .callout.warning strong { color: var(--warning); }
+        .callout.danger  strong { color: var(--danger); }
+        .callout.success strong { color: var(--success); }
+        .callout.tip     strong { color: var(--accent); }
+
+        .ex-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .ex-card {
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 1.1rem 1.4rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .ex-card h4 { margin-top: 0; color: var(--accent); }
+        .ex-card pre { margin: 0.5rem 0; }
+
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            margin-top: 3rem;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 1rem; }
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Image Scraper</h1>
+            <div class="subtitle">Otomatik, Eşzamanlı ve Dinamik Web Görsel Çıkarma Aracı — Detaylı Dokümantasyon</div>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <h3>İçindekiler</h3>
+                <ol>
+                    <li><a href="#ozet">Özet & Mimari</a></li>
+                    <li><a href="#kurulum">Kurulum Adımları</a></li>
+                    <li><a href="#hizli-baslangic">Hızlı Başlangıç</a></li>
+                    <li><a href="#parametreler">Tüm Parametreler</a></li>
+                    <li><a href="#aspect-ratio">aspect_ratio Mantığı</a></li>
+                    <li><a href="#resize">Resize Modları</a></li>
+                    <li><a href="#kaynak-tipleri">Kaynak Tipleri</a></li>
+                    <li><a href="#senaryolar">Senaryolu Örnekler</a></li>
+                    <li><a href="#cikti">JSON Çıktı Formatı</a></li>
+                    <li><a href="#stream">NDJSON Stream</a></li>
+                    <li><a href="#laravel">Laravel Entegrasyon</a></li>
+                    <li><a href="#ai">AI/ML Pipeline</a></li>
+                    <li><a href="#test-panel">Canlı Test Paneli</a></li>
+                    <li><a href="#sss">SSS & Sorun Giderme</a></li>
+                </ol>
+            </aside>
+            <main>
+        <h2 id="ozet">Özet & Mimari</h2>
+        <div class="card">
+            <p><strong>scraper.py</strong>, tek bir Python betiğiyle çalışan, harici servis gerektirmeyen bir görsel kazıyıcıdır. Çalışma akışı şu adımlardan oluşur:</p>
+            <ol>
+                <li><strong>HTML/DOM elde et</strong> — <code>requests</code> ile statik HTML indirilir ya da <code>--browser</code> ile Playwright headless Chromium Dynamic sayfayı render eder ve scroll yapar.</li>
+                <li><strong>Kaynak topla</strong> — Seçilen kaynak türlerine göre (<code>&lt;img&gt;</code>, <code>&lt;a&gt;</code>, background, og:image, JSON-LD, video poster) URL'ler çıkarılır ve normalize edilir (relatif→absolut, <code>//</code>→<code>https:</code>).</li>
+                <li><strong>Paralel indirme</strong> — 10 iş parçacıklı (thread) <code>concurrent.futures.ThreadPoolExecutor</code> ile aynı anda indirilir; <code>--cache_dir</code> verilince SQLite HTTP cache (ETag/Last-Modified) ile tekrar indirme yapılmaz.</li>
+                <li><strong>Filtre & analiz</strong> — Her dosya PIL ile açılır; min_width/height/area, aspect_ratio, format, url_filter geçerliyse EXIF, pHash, NSFW, sınıflandırma, dominant renk vb. hesaplanır.</li>
+                <li><strong>İşle & kaydet</strong> — <code>--resize</code> / <code>--convert_webp</code> uygulandıysa görsel işlenir; <code>--download</code> verilmişse diske yazılır.</li>
+                <li><strong>Raporla</strong> — Standart JSON ya da <code>--stream</code> ile NDJSON (satır satır olay akışı) olarak ekrana basılır.</li>
+            </ol>
+            <p>Tüm bu adımlar <em>harici LLM/Vision API'si olmadan</em> yerel olarak yürütülür. AI tabanlı derin analiz için ayrı <a href="#ai"><code>ai_analyzer.py</code></a> aracı verilir.</p>
+        </div>
+
+        <h2 id="kurulum">Kurulum Adımları</h2>
+        
+        <div class="step">
+            <div class="step-number">1</div>
+            <div>
+                <h3>Python Kütüphaneleri</h3>
+                <p>Temel bağımlılıklar:</p>
+                <pre><code>pip install requests beautifulsoup4 Pillow lxml playwright imagehash</code></pre>
+                <div class="callout tip">
+                    <strong>İpucu — imagehash opsiyoneldir</strong>
+                    Kurulmazsa scraper.py kendi fallback pHash algoritmasını (PIL tabanlı 8x8 ortalama hash) kullanır; <code>pip install imagehash</code> daha sağlam DCT tabanlı hashing sağlar.
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">2</div>
+            <div>
+                <h3>Playwright Tarayıcısı (opsiyonel — dinamik siteler için)</h3>
+                <p>Sadece <code>--browser</code> bayrağını kullanacaksanız gereklidir:</p>
+                <pre><code>playwright install chromium</code></pre>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">3</div>
+            <div>
+                <h3>Sistem Bağımlılıkları (Linux / WSL için)</h3>
+                <p>Playwright'in sorunsuz çalışması için:</p>
+                <pre><code>playwright install-deps
+# ya da manuel:
+sudo apt-get update &amp;&amp; sudo apt-get install -y \
+  libasound2 libgbm1 libnss3 libatk-bridge2.0-0 libgtk-3-0 libxshmfence1</code></pre>
+                <div class="callout warning">
+                    <strong>Windows'ta kullanım</strong>
+                    WSL ya da Docker önerilir. Native Windows'ta Playwright çalışsa bile production tarama için bir Linux ortamı daha kararlıdır.
+                </div>
+            </div>
+        </div>
+
+        <h2 id="hizli-baslangic">Hızlı Başlangıç (5 Dakikada İlk Tarama)</h2>
+        <div class="card">
+            <p>Hızlıca bir sayfadaki resimleri görmek istiyorsanız:</p>
+            <pre><code>python scraper.py "https://example.com" --type_img --min_width 300</code></pre>
+            <p>Çıktı terminalde JSON olarak görünür. İndirme yapmak için <code>--download</code> ekleyin:</p>
+            <pre><code>python scraper.py "https://example.com" --type_img --download ./fotolar</code></pre>
+            <p>Dinamik site (lazy-load, JS render) için <code>--browser</code> ekleyin:</p>
+            <pre><code>python scraper.py "https://shop.example.com/products" --browser --type_img</code></pre>
+        </div>
+
+        <h2 id="parametreler">Tüm Parametreler</h2>
+
+        <h3>Temel (URL & İndirme)</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Zorunlu</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>url</code> (positional)</td><td><span class="badge warning">Koşullu*</span></td><td>—</td><td>Taranacak URL. <code>--image</code>, <code>--urls_file</code>, <code>--urls_json</code>, <code>--download_list</code> kullanılmıyorsa zorunlu.</td></tr>
+                <tr><td><code>--urls_file</code></td><td>Hayır</td><td>—</td><td>Dosya yolu. Satır başına URL ya da <code>["url1","url2"]</code> JSON dizi. Batch tarama için.</td></tr>
+                <tr><td><code>--urls_json</code></td><td>Hayır</td><td>—</td><td>JSON string ya da JSON dosya yolu. Backend'den URL listesi göndermek için pratik.</td></tr>
+                <tr><td><code>--download</code></td><td>Hayır</td><td>—</td><td>Geçerli resimlerin kaydedileceği dizin. Yoksa oluşturulur.</td></tr>
+                <tr><td><code>--download_list</code></td><td>Hayır</td><td>—</td><td>Doğrudan resim URL listesi dosyası. Sayfa taramadan indirme. <code>--download</code> zorunlu.</td></tr>
+                <tr><td><code>--image</code></td><td>Hayır</td><td>—</td><td>Tek görsel analizi — URL ya da yerel dosya yolu verilebilir.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Boyut & Filtre</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>--min_width</code> / <code>--width</code></td><td>500</td><td>Minimum genişlik (piksel). <code>--width</code> alias.</td></tr>
+                <tr><td><code>--min_height</code> / <code>--height</code></td><td>0</td><td>Minimum yükseklik. 0 = devre dışı.</td></tr>
+                <tr><td><code>--min_area</code></td><td>0</td><td>Minimum alan (w*h). 0 = devre dışı.</td></tr>
+                <tr><td><code>--max_bytes</code></td><td>1000000</td><td>Dosya başına maksimum byte. ~1MB.</td></tr>
+                <tr><td><code>--aspect_ratio</code></td><td>—</td><td>Virgülle ayrılmış liste. Anahtar kelimeler: <code>landscape</code>, <code>portrait</code>, <code>square</code>, <code>widescreen</code>, <code>tv</code>. Açık oran: <code>16:9</code>, <code>4:3</code>. <a href="#aspect-ratio">Detay için tıklayın.</a></td></tr>
+                <tr><td><code>--aspect_tolerance</code></td><td>0.05</td><td>Açık oran (örn. <code>16:9</code>) için mutlak tolerans. 0.05 = hedef ±0.05.</td></tr>
+                <tr><td><code>--formats</code></td><td>—</td><td>Virgül listesi: <code>jpg,png,webp,avif,gif,bmp</code>.</td></tr>
+                <tr><td><code>--include_duplicates</code></td><td>kapalı</td><td>Aynı URL'li resmi birden kez tutar.</td></tr>
+                <tr><td><code>--url_filter</code></td><td>—</td><td>Regex. URL bunu karşılamazsa elenir.</td></tr>
+                <tr><td><code>--same_domain</code></td><td>kapalı</td><td>Taranan domain dışındaki kaynakları eler (CDN, sosyal, dış link vs.).</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Metadata & Analiz</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>--extract_exif</code></td><td>EXIF, GPS, dominant renk (top-3 k-means) ve ortalama rengi döner.</td></tr>
+                <tr><td><code>--phash</code></td><td>Perceptual hash (pHash) + SHA-1. Benzer görsel tespiti.</td></tr>
+                <tr><td><code>--phash_threshold</code></td><td>pHash dedup Hamming eşiği (varsayılan 5). Düşük = sıkı.</td></tr>
+                <tr><td><code>--classify</code></td><td>Heuristik etiketleme: <code>logo, banner, product, thumbnail, icon, background, photo</code>.</td></tr>
+                <tr><td><code>--ai_classify</code></td><td>ML tabanlı sınıflandırma için placeholder (ONNX/TFLite hook).</td></tr>
+                <tr><td><code>--nsfw</code></td><td>Skin-tone heuristiği ile <code>nsfw_score</code> (0-1) ve <code>nsfw_label</code> (<code>safe/questionable/nsfw</code>).</td></tr>
+                <tr><td><code>--detect_staff</code></td><td>Portre + skin + etiket ile personel fotoğrafı tespiti. <code>staff_photo</code>, <code>staff_confidence</code>, <code>staff_reasons</code>.</td></tr>
+                <tr><td><code>--aspect_groups</code></td><td>Her resmi gruplara ayırır ve <code>aspect_group</code> alanı ekler. <code>square,portrait,landscape,widescreen</code>.</td></tr>
+                <tr><td><code>--reverse_search</code></td><td>Her resim için Google Lens, Google Images, Bing Visual, TinEye, Yandex arama URL'leri üretir.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Kaynak Tipleri</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Ne Taranır</th></tr></thead>
+            <tbody>
+                <tr><td><code>--type_img</code></td><td><code>&lt;img&gt;</code> + lazy attribs (<code>data-src</code>, <code>data-original</code>, <code>data-lazy</code>, <code>data-img</code>, <code>data-hi-res</code> ...) + <code>srcset</code> + <code>&lt;source&gt;</code> elemanları.</td></tr>
+                <tr><td><code>--a_href</code></td><td><code>&lt;a href="...jpg"&gt;</code> doğrudan resim linkleri.</td></tr>
+                <tr><td><code>--a_data_fancybox</code></td><td><code>&lt;a data-fancybox&gt;</code> galeri linkleri.</td></tr>
+                <tr><td><code>--a_data_image</code></td><td><code>&lt;a data-image&gt;</code> attribute'lu linkler.</td></tr>
+                <tr><td><code>--background_url</code> / <code>--background</code></td><td>Inline <code>style="background: url(...)"</code> CSS.</td></tr>
+                <tr><td><code>--og_meta</code></td><td><code>og:image</code>, <code>og:image:url</code>, <code>og:image:secure_url</code>, <code>twitter:image</code>.</td></tr>
+                <tr><td><code>--video_poster</code></td><td><code>&lt;video poster="..."&gt;</code> kareleri.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Browser & Cache</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>--browser</code></td><td>kapalı</td><td>Playwright headless Chromium ile render. Tracker/font/media bloklar.</td></tr>
+                <tr><td><code>--cookies</code></td><td>—</td><td>JSON string: <code>'{"session":"abc","token":"xyz"}'</code>.</td></tr>
+                <tr><td><code>--proxy</code></td><td>—</td><td>Proxy: <code>http://host:port</code> ya da <code>socks5://host:port</code>.</td></tr>
+                <tr><td><code>--cache_dir</code></td><td>—</td><td>SQLite cache dizini. ETag/Last-Modified doğrular, 304 yanıtlarında cache'den okur.</td></tr>
+                <tr><td><code>--scroll_step</code></td><td>300</td><td>Her scroll adımı pikseli.</td></tr>
+                <tr><td><code>--scroll_max</code></td><td>20</td><td>Maks scroll adımı sayısı.</td></tr>
+                <tr><td><code>--scroll_delay</code></td><td>100</td><td>Scroll'lar arası bekleme (ms).</td></tr>
+                <tr><td><code>--retries</code></td><td>3</td><td>Başarısız indirme retry sayısı. Exponential backoff.</td></tr>
+                <tr><td><code>--skip_existing_sha1</code></td><td>kapalı</td><td>İndirme dizininde zaten var olan SHA1'i atlama. <code>.download_index.json</code> tutar.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Resize & Dönüştürme</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>--resize</code></td><td>—</td><td><code>WxH</code>, <code>Wx</code>, <code>xH</code> (örn. <code>800x600</code>). <a href="#resize">Modlar için tıklayın.</a></td></tr>
+                <tr><td><code>--resize_mode</code></td><td>contain</td><td><code>contain</code> / <code>cover</code> / <code>stretch</code> / <code>fit</code>.</td></tr>
+                <tr><td><code>--resize_crop</code></td><td>center</td><td><code>cover</code> modu anchor: <code>center/top/bottom/left/right</code>.</td></tr>
+                <tr><td><code>--fit_bg</code></td><td>kapalı</td><td>fit modunda aspect'i koruyup boş alanı arka planla doldur.</td></tr>
+                <tr><td><code>--fit_bg_color</code></td><td>#ffffff</td><td>fit arka plan rengi (hex).</td></tr>
+                <tr><td><code>--convert_webp</code></td><td>kapalı</td><td>İndirilen resimleri WebP formatına çevir.</td></tr>
+                <tr><td><code>--webp_quality</code></td><td>85</td><td>WebP kalitesi 0-100.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Sıralama, Kaynak Filtresi, Stream</h3>
+        <table>
+            <thead><tr><th>Parametre</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>--sort_by</code></td><td>Başarıları sırala: <code>width</code>, <code>height</code>, <code>area</code>, <code>bytes</code>, <code>format</code>.</td></tr>
+                <tr><td><code>--sort_order</code></td><td><code>asc</code> / <code>desc</code> (varsayılan desc).</td></tr>
+                <tr><td><code>--source_types</code></td><td>Sadece eşleşen kaynak tipini tut (alt string). Virgül listesi.</td></tr>
+                <tr><td><code>--exclude_source_types</code></td><td>Belirtilen kaynak tiplerini ele. Virgül listesi.</td></tr>
+                <tr><td><code>--stream</code></td><td>NDJSON satır satır akış. <a href="#stream">Detaylar aşağıda.</a></td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="aspect-ratio">En-Boy Oranı (aspect_ratio) Mantığı</h2>
+        <div class="card">
+            <p><code>--aspect_ratio</code> parametresi <strong>virgülle ayrılmış liste</strong> kabul eder. Her token iki tipte değerlendirilir:</p>
+            <h4>1) Anahtar kelime preset'leri — <em>gevşek aralık</em> eşleşmesi</h4>
+            <p>Bu presetler bir resmin "tipik" olarak ait olduğu oranı tanımlar; toleransa bağlı kalmadan aralık eşleşmesi yapar.</p>
+            <table>
+                <thead><tr><th>Anahtar</th><th>Aralık ( width / height )</th><th>Tipik kullanım</th></tr></thead>
+                <tbody>
+                    <tr><td><code>square</code></td><td>0.9 ≤ r ≤ 1.1</td><td>Profil/avatar, simge.</td></tr>
+                    <tr><td><code>portrait</code></td><td>r &lt; 0.9</td><td>Dikey portre, story, insan fotoğrafı.</td></tr>
+                    <tr><td><code>landscape</code></td><td>r &gt; 1.1</td><td>Yatay fotoğraflar, banner, manzara.</td></tr>
+                    <tr><td><code>widescreen</code></td><td>r &gt; 1.7</td><td>16:9 ve genişi.</td></tr>
+                    <tr><td><code>tv</code></td><td>1.2 ≤ r ≤ 1.5</td><td>4:3 klasik TV oranı aralığı.</td></tr>
+                </tbody>
+            </table>
+            <h4>2) Açık oran — <em>tolerans eşleşmesi</em></h4>
+            <p><code>16:9</code>, <code>4:3</code>, <code>3:2</code> gibi iki parçalı formatlar ise mutlak oran hesaplanır (örn. <code>16:9</code> → 1.778) ve <code>actual / target</code> farkı <code>--aspect_tolerance</code> (varsayılan 0.05) içinde ise kabul edilir.</p>
+            <div class="callout success">
+                <strong>Birlikte kullanım (OR)</strong>
+                Birden fazla token verildiğinde resim herhangi <em>birine</em> uyuyorsa kabul edilir. <code>--aspect_ratio landscape,portrait</code> hem yatay hem dikey resimleri getirir; kare resimler elenir.
+            </div>
+            <h4>Örnekler</h4>
+            <pre><code><span class="comment"># Sadece 16:9 banner</span>
+python scraper.py url --type_img --aspect_ratio 16:9
+
+<span class="comment"># Yatay ve dikey portreler (kare hariç)</span>
+python scraper.py url --type_img --aspect_ratio landscape,portrait
+
+<span class="comment"># Yalnız yatay (geniş aralık)</span>
+python scraper.py url --type_img --aspect_ratio landscape
+
+<span class="comment"># Çok sıkı 4:3</span>
+python scraper.py url --type_img --aspect_ratio 4:3 --aspect_tolerance 0.02</code></pre>
+        </div>
+
+        <h2 id="resize">Resize (Yeniden Boyutlandırma) Modları</h2>
+        <div class="card">
+            <p>Hedef kutu örnek: <strong>800×600</strong>. Kaynak resim örnek: <strong>1200×900</strong> (aspect = 1.33).</p>
+            <table>
+                <thead><tr><th>Mod</th><th>Davranış</th><th>Sonuç</th></tr></thead>
+                <tbody>
+                    <tr><td><code>contain</code> <span class="badge neutral">default</span></td><td>Aspect'i korur, kutuya sığana ölçekler. Boş alan oluşturmaz — sadece ölçekler.</td><td>800×600 (tam sığar; bu örnekte birebir).</td></tr>
+                    <tr><td><code>cover</code></td><td>Aspect'i korur, kutuyu tam dolduracak şekilde ölçekler. Taşan kısım kırpılır.</td><td>800×600, taşan kenar <code>--resize_crop</code>'a göre kesilir (center/top/...).</td></tr>
+                    <tr><td><code>stretch</code></td><td>Aspect'i <strong>bozar</strong>, kutuya zorlar. Bire bir 800×600.</td><td>800×600 (bozuk aspect).</td></tr>
+                    <tr><td><code>fit</code></td><td>Aspect'i korur, kutuya sığar, kalan alanı <code>--fit_bg_color</code> ile doldurur.</td><td>800×600 ama içeride resim merkezde, etrafı renkli.</td></tr>
+                </tbody>
+            </table>
+            <h4>Örnek kullanımlar</h4>
+            <pre><code><span class="comment"># contain: aspect'i koruyarak ölçekle</span>
+python scraper.py url --type_img --download ./out --resize 800x600
+
+<span class="comment"># cover + top crop:(portre için üst kenar) tut</span>
+python scraper.py url --type_img --download ./out --resize 400x400 --resize_mode cover --resize_crop top
+
+<span class="comment"># fit + mavi arka plan dolgusu</span>
+python scraper.py url --type_img --download ./out --resize 400x400 --resize_mode fit --fit_bg --fit_bg_color "#3b82f6"
+
+<span class="comment"># stretch: portrait → kare</span>
+python scraper.py url --type_img --download ./out --resize 300x300 --resize_mode stretch
+
+<span class="comment"># Tek kenar boyutu</span>
+python scraper.py url --type_img --download ./out --resize 800x   <span class="comment"># en geniş 800</span>
+python scraper.py url --type_img --download ./out --resize x600   <span class="comment"># en yüksek 600</span></code></pre>
+        </div>
+
+        <h2 id="kaynak-tipleri">Kaynak Tipleri — Sitenin Neresinden Resim Alınır?</h2>
+        <div class="card">
+            <p>Modern web sayfaları resimleri 7 farklı şekilde barındırabilir. scraper.py her birini ayrı flag ile tarar. Birden fazla flag verirseniz hepsi toplanıp URL bazında deduplike edilir.</p>
+            <ul>
+                <li><strong><code>&lt;img src&gt;</code></strong> — Klasik yöntem. <code>--type_img</code>.</li>
+                <li><strong>Lazy-load</strong> — <code>data-src, data-original, data-lazy, data-img, data-hi-res, data-full, data-zoom-image </code> ... hepsi <code>--type_img</code> kapsamında otomatik taranır.</li>
+                <li><strong><code>srcset</code></strong> — Yüksek çözünürlüklü varyantlar. <code>--type_img</code> bunları da açar.</li>
+                <li><strong><code>&lt;a href="…"&gt;</code></strong> — Doğrudan link verilen resim. <code>--a_href</code>.</li>
+                <li><strong>Galeri linkleri</strong> — <code>data-fancybox</code> ya da <code>data-image</code> attribute li anchorlar.</li>
+                <li><strong>Background CSS</strong> — Inline <code>style="background: url(...)"</code>.</li>
+                <li><strong>Sosyal meta</strong> — <code>og:image</code> (Facebook/WhatsApp önizleme) ya da <code>twitter:image</code>.</li>
+                <li><strong>Video poster</strong> — <code>&lt;video poster="…"&gt;</code>.</li>
+                <li><strong>JSON-LD</strong> — Schema.org yapısal datası (Product, NewsArticle, ImageObject) her zaman otomatik taranır.</li>
+            </ul>
+            <div class="callout tip">
+                <strong>"Tümünü Tara" reçetesi</strong>
+                <pre style="margin:0.5rem 0 0;"><code>python scraper.py "URL" \
+  --type_img --a_href --a_data_fancybox --a_data_image \
+  --background_url --og_meta --video_poster --min_width 400</code></pre>
+            </div>
+        </div>
+
+        <h2 id="senaryolar">Senaryolu Örnekler</h2>
+
+        <div class="ex-grid">
+            <div class="ex-card">
+                <h4>1. Blog yazısının tüm görsellerini hızlıca listele</h4>
+                <p>Sadece JSON çıktı, indirme yok. Genişliği en az 600px olanları getir.</p>
+                <pre><code>python scraper.py "https://blog.example.com/post-1" --type_img --min_width 600</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>2. Haber sitesinden geniş banner/manşet (16:9)</h4>
+                <pre><code>python scraper.py "https://news.example.com" --type_img --aspect_ratio 16:9 --min_width 900</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>3. E-ticaret sitesinin ürün fotoğraflarını diske indir</h4>
+                <pre><code>python scraper.py "https://shop.example.com/urun/123" \
+  --type_img --a_data_image --a_data_fancybox \
+  --min_width 500 --download ./urun_123</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>4. Lazy-load'lı dinamik e-ticaret sayfasında tüm görseller (browser)</h4>
+                <pre><code>python scraper.py "https://trendyol-magaza.com/all-products" \
+  --browser --type_img --background_url \
+  --scroll_max 40 --scroll_delay 150 \
+  --download ./scraped</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>5. Sadece portrait (dikey) resimler — kare ve yatay hariç</h4>
+                <pre><code>python scraper.py "https://example.com" --type_img --aspect_ratio portrait</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>6. Yatay ve dikey karışık (kare hariç)</h4>
+                <pre><code>python scraper.py "https://example.com" --type_img --aspect_ratio landscape,portrait</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>7. WebP'ye çevir ve 800px genişliğe ölçekle, indir</h4>
+                <pre><code>python scraper.py "https://example.com" --type_img \
+  --download ./out --resize 800x --convert_webp --webp_quality 80</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>8. EXIF + pHash → dataset için benzer-resim analizi</h4>
+                <pre><code>python scraper.py "https://gallery.example.com" --type_img \
+  --extract_exif --phash --phash_threshold 4 --min_width 400 \
+  --download ./dataset --skip_existing_sha1</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>9. Aynı URL listesini periyodik tarama (cache + skip lenmiş).</h4>
+                <pre><code>python scraper.py --urls_file watchlist.txt \
+  --type_img --min_width 500 \
+  --cache_dir ./http_cache --download ./snapshots \
+  --skip_existing_sha1</code></pre>
+                <p>Aynı resim cache'den gelir, değişen resimler diske kaydedilir.</p>
+            </div>
+
+            <div class="ex-card">
+                <h4>10. Sosyal paylaşıma uygun önizleme (og:image) çekmek</h4>
+                <pre><code>python scraper.py "https://example.com/page" --og_meta --download ./social_preview</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>11. CSS background-image'lerini topla (hero banner'lar)</h4>
+                <pre><code>python scraper.py "https://example.com" --background_url --min_width 1000 --download ./banners</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>12. Cookie gerekli login'li sayfa tarama</h4>
+                <pre><code>python scraper.py "https://panel.example.com/dashboard" \
+  --browser --type_img \
+  --cookies '{"session_id":"abc123","auth":"tok_x"}'</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>13. Proxy arkasında tarama (Cloudflare/ülke engeli)</h4>
+                <pre><code>python scraper.py "https://blocked-site.com" \
+  --type_img --browser --proxy "http://user:pass@proxy.host:8080"</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>14. Ters görsel arama linkleri üret (Google Lens, TinEye, Yandex)</h4>
+                <pre><code>python scraper.py "https://example.com" --type_img \
+  --reverse_search --min_width 600</code></pre>
+                <p>Her resim için <code>reverse_search.google_lens</code>, <code>reverse_search.tineye</code> ... alanları gelir.</p>
+            </div>
+
+            <div class="ex-card">
+                <h4>15. ML Dataset için toplu tarama → sınıflandır + NSFW + pHash dedup</h4>
+                <pre><code>python scraper.py --urls_file seed_urls.txt \
+  --type_img --a_href --a_data_fancybox \
+  --min_area 250000 \
+  --classify --nsfw --phash --phash_threshold 4 \
+  --download ./dataset \
+  --skip_existing_sha1 --cache_dir ./cache \
+  --stream</code></pre>
+            </div>
+
+            <div class="ex-card">
+                <h4>16. Personel fotoğraflarını "team" sayfasından ayıkla</h4>
+                <pre><code>python scraper.py "https://firma.example.com/about/team" \
+  --type_img --detect_staff --classify \
+  --min_width 200 --min_height 200 --download ./team_photos</code></pre>
+                <p>Çıktıda <code>staff_photo: true</code>ve <code>staff_confidence</code> skoru yüksek olanları ayrıştırın.</p>
+            </div>
+        </div>
+
+        <h2 id="cikti">JSON Çıktı Formatı</h2>
+        <p>Betik sonlanınca ekrana standart JSON basar:</p>
+        <pre><code>{
+  <span class="key">"success"</span>: [ ... ],
+  <span class="key">"failed"</span>:  [ ... ]
+}</code></pre>
+
+        <h3>success öğesi</h3>
+        <table>
+            <thead><tr><th>Alan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>src</code></td><td>Resmin URL'i.</td></tr>
+                <tr><td><code>width</code> / <code>height</code></td><td>Piksel boyut. Resize sonrasıysa yeni boyut.</td></tr>
+                <tr><td><code>bytes</code></td><td>Dosya bayt boyutu.</td></tr>
+                <tr><td><code>format</code></td><td>Uzantı tabanlı format (jpg, png, webp...).</td></tr>
+                <tr><td><code>source_type</code></td><td><code>img:src</code>, <code>img:data-src</code>, <code>meta:og:image</code>, <code>background</code>, <code>a_data_fancybox</code> vb.</td></tr>
+                <tr><td><code>sha1</code></td><td>İçerik SHA-1.</td></tr>
+                <tr><td><code>phash</code></td><td>pHash (hex). <code>--phash</code>.</td></tr>
+                <tr><td><code>exif</code></td><td>Dict — Make, Model, DateTimeOriginal, GPSInfo vb.</td></tr>
+                <tr><td><code>average_color</code></td><td><code>{r,g,b,hex}</code>.</td></tr>
+                <tr><td><code>dominant_colors</code></td><td>3 elemanlı dizi: <code>{r,g,b,hex,count}</code>.</td></tr>
+                <tr><td><code>labels</code></td><td>Heuristik etiket listesi.</td></tr>
+                <tr><td><code>primary_label</code></td><td>Birincil etiket.</td></tr>
+                <tr><td><code>aspect_group</code></td><td><code>square/portrait/landscape/widescreen</code>. <code>--aspect_groups</code>.</td></tr>
+                <tr><td><code>nsfw_score</code> / <code>nsfw_label</code></td><td>0-1 ve safe/questionable/nsfw. <code>--nsfw</code>.</td></tr>
+                <tr><td><code>staff_photo</code> / <code>staff_confidence</code> / <code>staff_reasons</code></td><td><code>--detect_staff</code>.</td></tr>
+                <tr><td><code>reverse_search</code></td><td>Dict — google_lens, google_images, bing_visual, tineye, yandex. <code>--reverse_search</code>.</td></tr>
+                <tr><td><code>downloaded_path</code></td><td>Diskteki yol. <code>--download</code>.</td></tr>
+                <tr><td><code>skipped</code></td><td>true ise daha önce inilmiş. <code>--skip_existing_sha1</code>.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>failed öğesi</h3>
+        <table>
+            <thead><tr><th>Alan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                <tr><td><code>src</code></td><td>Reddedilen URL.</td></tr>
+                <tr><td><code>width</code> / <code>height</code></td><td>Biliniyorsa.</td></tr>
+                <tr><td><code>source_type</code></td><td>Nereden bulundu.</td></tr>
+                <tr><td><code>reason</code></td><td>Reddedilme nedeni: <code>Width (150) &lt; min_width (500)</code>, <code>Aspect ratio 1.500 not matching ...</code>, <code>Skipping non-image content-type: text/html</code>, pHash duplicate, timeout vs.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Açıklamalı tam örnek</h3>
+        <pre><code>{
+  <span class="key">"success"</span>: [
+    {
+      <span class="key">"src"</span>: <span class="str">"https://example.com/images/foto1.jpg"</span>,
+      <span class="key">"width"</span>: 800,
+      <span class="key">"height"</span>: 600,
+      <span class="key">"bytes"</span>: 245760,
+      <span class="key">"format"</span>: <span class="str">"jpg"</span>,
+      <span class="key">"source_type"</span>: <span class="str">"img:src"</span>,
+      <span class="key">"sha1"</span>: <span class="str">"da39a3ee5e6b4b0d3255bfef95601890afd80709"</span>,
+      <span class="key">"phash"</span>: <span class="str">"a02e03c"</span>,
+      <span class="key">"exif"</span>: {
+        <span class="key">"Make"</span>: <span class="str">"Canon"</span>,
+        <span class="key">"GPSInfo"</span>: { <span class="key">"GPSLatitude"</span>: [41, 0, 28.08] }
+      },
+      <span class="key">"average_color"</span>: { <span class="key">"r"</span>: 128, <span class="key">"g"</span>: 142, <span class="key">"b"</span>: 156, <span class="key">"hex"</span>: <span class="str">"#808e9c"</span> },
+      <span class="key">"dominant_colors"</span>: [
+        { <span class="key">"r"</span>: 34, <span class="key">"g"</span>: 40, <span class="key">"b"</span>: 48, <span class="key">"hex"</span>: <span class="str">"#222830"</span>, <span class="key">"count"</span>: 1820 },
+        { <span class="key">"r"</span>: 200, <span class="key">"g"</span>: 210, <span class="key">"b"</span>: 220, <span class="key">"hex"</span>: <span class="str">"#c8d2dc"</span>, <span class="key">"count"</span>: 1205 }
+      ],
+      <span class="key">"labels"</span>: [<span class="str">"product"</span>, <span class="str">"photo"</span>],
+      <span class="key">"primary_label"</span>: <span class="str">"product"</span>,
+      <span class="key">"aspect_group"</span>: <span class="str">"landscape"</span>,
+      <span class="key">"nsfw_score"</span>: 0.0,
+      <span class="key">"nsfw_label"</span>: <span class="str">"safe"</span>,
+      <span class="key">"reverse_search"</span>: {
+        <span class="key">"google_lens"</span>: <span class="str">"https://lens.google.com/uploadbyurl?url=..."</span>,
+        <span class="key">"tineye"</span>:      <span class="str">"https://tineye.com/search/?url=..."</span>
+      },
+      <span class="key">"downloaded_path"</span>: <span class="str">"indirilenler/foto1.jpg"</span>,
+      <span class="key">"skipped"</span>: false
+    }
+  ],
+  <span class="key">"failed"</span>: [
+    {
+      <span class="key">"src"</span>: <span class="str">"https://example.com/images/icon.png"</span>,
+      <span class="key">"width"</span>: 150,
+      <span class="key">"height"</span>: 150,
+      <span class="key">"source_type"</span>: <span class="str">"img:src"</span>,
+      <span class="key">"reason"</span>: <span class="str">"Width (150) &lt; min_width (500)"</span>
+    },
+    {
+      <span class="key">"src"</span>: <span class="str">"https://example.com/photo.png"</span>,
+      <span class="key">"source_type"</span>: <span class="str">"img:src"</span>,
+      <span class="key">"reason"</span>: <span class="str">"Aspect ratio 0.563 not matching requested aspect filter"</span>
+    }
+  ]
+}</code></pre>
+
+        <h2 id="stream">NDJSON Stream / Canlı Akış Eventleri</h2>
+        <div class="card">
+            <p><code>--stream</code> verildiğinde scraper tek bir büyük JSON yerine <strong>her satırı bir JSON</strong> olacak şekilde olay akışı (NDJSON) yazar. Her satır <code>{"event":"..."}</code> formatında.</p>
+            <table>
+                <thead><tr><th>Event</th><th>Alanlar</th><th>Açıklama</th></tr></thead>
+                <tbody>
+                    <tr><td><code>scan_start</code></td><td><code>url</code>, <code>total_images</code></td><td>Tarama başladı; kaç resim job olarak sıraya alındı.</td></tr>
+                    <tr><td><code>image_progress</code></td><td><code>current</code>, <code>total</code>, <code>url</code></td><td>Bir resim işlendi (sıra no, toplam, url).</td></tr>
+                    <tr><td><code>image_result</code></td><td><code>data</code> (success öğesi)</td><td>Başarıyla işlenen resim.</td></tr>
+                    <tr><td><code>image_failed</code></td><td><code>data</code> (failed öğesi)</td><td>Reddedilen resim (neden dahil).</td></tr>
+                    <tr><td><code>scan_complete</code></td><td><code>url</code>, <code>total_images</code>, <code>success_count</code>, <code>failed_count</code></td><td>Bir sayfanın taraması bitti.</td></tr>
+                    <tr><td><code>complete</code></td><td><code>success</code>, <code>failed</code></td><td><code>--image</code> tek-resim modunda toplam sonuç. (Stream'in son satırı.)</td></tr>
+                </tbody>
+            </table>
+            <h4>Flask / Express gibi backend için örnek satırlar</h4>
+            <pre><code>{"event":"scan_start","url":"https://example.com","total_images":42}
+{"event":"image_progress","current":1,"total":42,"url":"https://example.com/a.jpg"}
+{"event":"image_result","data":{"src":"...","width":800,"height":600,...}}
+{"event":"image_failed","data":{"src":"...","reason":"Width (150) &lt; min_width (500)"}}
+...
+{"event":"scan_complete","url":"https://example.com","total_images":42,"success_count":18,"failed_count":24}</code></pre>
+            <div class="callout tip">
+                <strong>Frontend nasıl dinler?</strong>
+                <code>fetch</code> + <code>ReadableStream</code> ya da EventSource ile satır satır parse edip olayları tüketebilirsiniz. <code>test_page.html</code> paneli tamамен bu stream event'lerini tüketerek ilerleme çubuğu ve canlı tablo günceller.
+            </div>
+        </div>
+
+        <h2 id="laravel">Laravel / PHP Entegrasyon Örneği</h2>
+        <div class="card">
+            <p>Laravel kontrolcüsünden <code>scraper.py</code>'yi çağırıp JSON çıktıyı işlemenin en sade yolu:</p>
+            <pre><code><span class="comment">// app/Http/Controllers/ImageScraperController.php</span>
+
+public function scrape(Request $request)
+{
+    $request-&gt;validate([
+        'url'         =&gt; 'required|url',
+        'min_width'   =&gt; 'nullable|integer|min:0',
+        'aspect'      =&gt; 'nullable|string',
+        'download_dir' =&gt; 'nullable|string',
+    ]);
+
+    $script = base_path('python/scraper.py');
+
+    $args = [
+        $request-&gt;input('url'),
+        '--type_img',
+        '--min_width', (string) $request-&gt;input('min_width', 500),
+    ];
+
+    if ($aspect = $request-&gt;input('aspect')) {
+        array_push($args, '--aspect_ratio', $aspect);
+    }
+
+    if ($dir = $request-&gt;input('download_dir')) {
+        $full = storage_path("app/public/{$dir}");
+        \Illuminate\Support\Facades\Storage::disk('public')-&gt;makeDirectory($dir);
+        array_push($args, '--download', $full);
+    }
+
+    $cmd = escapeshellarg('/usr/bin/python3') . ' ' . escapeshellarg($script);
+    foreach ($args as $a) {
+        $cmd .= ' ' . escapeshellarg($a);
+    }
+
+    $output = shell_exec($cmd . ' 2&gt;/dev/null');
+    $data   = json_decode($output, true);
+
+    return response()-&gt;json($data ?: ['error' =&gt; 'scraper failed'], 200);
+}</code></pre>
+            <h4>Stream (NDJSON) ile canlı ilerleme — Symfony Process örneği</h4>
+            <pre><code>use Symfony\Component\Process\Process;
+
+$process = new Process(array_merge(['python3', $script, $url, '--stream'], $args));
+$process-&gt;setTty(false);
+$process-&gt;start();
+
+foreach ($process as $type =&gt; $line) {
+    if (!$line) continue;
+    $event = json_decode(trim($line), true);
+    event(new ScraperProgressEvent($event));
+}</code></pre>
+            <div class="callout warning">
+                <strong>Güvenlik uyarısı</strong>
+                Kullanıcıdan gelen URL/filtreleri <code>escapeshellarg()</code> ile mutlaka sterilize edin. Aksi halde command injection riski doğar.
+            </div>
+        </div>
+
+        <h2 id="ai">AI/ML Pipeline (ai_analyzer.py)</h2>
+        <p>scraper.py'nin yanında ağır modeller için ayrı araç: <strong>ai_analyzer.py</strong>. Yerel resim ya da klasör üzerinde şu analizleri yapar:</p>
+        <ul>
+            <li><strong>BLIP alt text</strong> — görsel açıklaması üretir.</li>
+            <li><strong>YOLOv8n objects</strong> — nesne kutuları (bbox) + etiket + güven skoru.</li>
+            <li><strong>KMeans palette</strong> — 5-10 baskın rengi HEX + oranla döner.</li>
+            <li><strong>rembg (U2Net)</strong> — şeffaf arka plan PNG üretir.</li>
+            <li><strong>Places365</strong> — sahne etiketi: <code>indoor/outdoor/studio</code>.</li>
+        </ul>
+        <p>Modeller lazy-load edilir; sadece çağrılan modüller yüklenir.</p>
+
+        <div class="card">
+            <h3>Kurulum (sadece ihtiyaç duyduklarınız)</h3>
+            <pre><code>pip install -r requirements-ai.txt
+<span class="comment"># ya da seçici:</span>
+pip install transformers torch          <span class="comment"># BLIP alt text</span>
+pip install ultralytics                 <span class="comment"># YOLOv8</span>
+pip install rembg onnxruntime           <span class="comment"># Arka plan</span>
+pip install scikit-learn                <span class="comment"># KMeans</span></code></pre>
+        </div>
+
+        <div class="ex-grid">
+            <div class="ex-card">
+                <h4>Tek görsel — tüm analizler tek komut</h4>
+                <pre><code>python3 ai_analyzer.py --image photo.jpg --all --palette-size 8</code></pre>
+            </div>
+            <div class="ex-card">
+                <h4>Dizin toplu + canlı stream</h4>
+                <pre><code>python3 ai_analyzer.py /tmp/indirilenler --alt-text --objects --palette --scene --stream</code></pre>
+            </div>
+            <div class="ex-card">
+                <h4>En hafik modül — yalnız palet</h4>
+                <pre><code>python3 ai_analyzer.py --image photo.jpg --palette --palette-size 8</code></pre>
+            </div>
+            <div class="ex-card">
+                <h4>Sonuç kaydetme</h4>
+                <pre><code><span class="comment"># Hepsi tek JSON'a:</span>
+python3 ai_analyzer.py /tmp/indirilenler --palette --output results.json
+
+<span class="comment"># Her dosyaya .ai.json sidecar:</span>
+python3 ai_analyzer.py /tmp/indirilenler --palette --write-meta
+<span class="comment"># a.png -&gt; a.ai.json</span></code></pre>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Çıktı</h3>
+            <pre><code>{
+  <span class="key">"path"</span>: <span class="str">"photo.jpg"</span>,
+  <span class="key">"width"</span>: 800,
+  <span class="key">"height"</span>: 600,
+  <span class="key">"format"</span>: <span class="str">"jpeg"</span>,
+  <span class="key">"alt_text"</span>: <span class="str">"a dog sitting on the grass"</span>,
+  <span class="key">"objects"</span>: [
+    { <span class="key">"label"</span>: <span class="str">"dog"</span>, <span class="key">"confidence"</span>: 0.92, <span class="key">"bbox"</span>: [120,80,540,500], <span class="key">"bbox_norm"</span>: [...] }
+  ],
+  <span class="key">"palette"</span>: [
+    { <span class="key">"hex"</span>: <span class="str">"#3b82f6"</span>, <span class="key">"r"</span>: 59, <span class="key">"g"</span>: 130, <span class="key">"b"</span>: 246, <span class="key">"ratio"</span>: 0.45 }
+  ],
+  <span class="key">"scene"</span>: { <span class="key">"label"</span>: <span class="str">"outdoor"</span>, <span class="key">"confidence"</span>: 0.87 },
+  <span class="key">"remove_bg_path"</span>: <span class="str">"photo_nobg.png"</span>,
+  <span class="key">"meta_path"</span>: <span class="str">"photo.ai.json"</span>
+}</code></pre>
+        </div>
+
+        <h2 id="test-panel">Canlı Test Paneli (test_page.html)</h2>
+        <div class="card">
+            <p>Tarayıcı üzerinden UI ile tarama yapabilen test paneli:</p>
+            <ul>
+                <li><strong>Canlı ilerleme çubuğu</strong> — <code>image_progress</code> eventlerini yakalar; yüzde ve kalan resim gösterir.</li>
+                <li><strong>Canlı log akışı</strong> — her aşama zaman damgalı.</li>
+                <li><strong>Toplu seçim & indirme</strong> — tablodaki checkbox ile seçili resimleri ayrı toplu indirme akışı başlatır; mevcut filtre/resize korunur.</li>
+                <li><strong>Sonuç tablosu</strong> — küçük önizleme, kaynak URL, çözünürlük, boyut, format, sınıflandırma, durum.</li>
+            </ul>
+            <p>Panelin çalışabilmesi için scrape isteğinde <code>stream: true</code> gönderilir; backend <code>--stream</code> argümanıyla scraper'ı başlatır.</p>
+        </div>
+
+        <h2 id="sss">SSS & Sorun Giderme</h2>
+
+        <div class="callout success">
+            <strong>"landscape" gönderince 1 resim geliyor, "landscape,portrait" gönderince tümü geliyor.</strong>
+            Eski sürümde <code>parse_aspect_ratio</code> preset'leri birebir eşleşme ile ve sabit (4,3) oranıyla kontrol ediyordu; çoğu yatay resim (~1.5) eleniyordu. <code>landscape,portrait</code> gibi virgüllü girdi de preset'lerde olmadığı için <em>hiç filtre uygulanmıyordu</em>. Yeni sürümde virgül listede OR mantığı ve anahtar kelimeler için gevşek aralık eşleşmesi yapıldı.
+        </div>
+        <div class="callout warning">
+            <strong>--browser kullandığım site "networkidle timeout" veriyor.</strong>
+            Bazı siteler sürekli request atar (analytics, websocket). <code>page.goto</code> 30 sn sonra yine devam eder; <code>--scroll_delay</code> ve <code>--scroll_max</code> ile arka planda yine görsel toplanır. Ciddi problem için: <code>--proxy</code> ile Cloudflare atlatmayı deneyin, ya da <code>--cookies</code>'le login session geçin.
+        </div>
+        <div class="callout">
+            <strong>"Image too small (&lt;1000 bytes)" hatası.</strong>
+            1 altında bayt dosyaları spam/fake önizleme olarak elenir. Korunması için <code>--max_bytes</code> değerini düşük tutmazminsiniz; bu kural 1px blank GIF'leri engellemek içindir.
+        </div>
+        <div class="callout">
+            <strong>"Skipping non-image content-type: text/html".</strong>
+            URL resim değil, HTML sayfası. Genelde 404/vanity URL ya da CDN'in logout sayfasına yönlenmiş olur. Kaynağı <code>--source_types</code> ile daraltın.
+        </div>
+        <div class="callout tip">
+            <strong>Daha hızlı tarama ipuçları.</strong>
+            <ul style="margin:0.4rem 0;">
+                <li>Statik sayfada <code>--browser</code> kullanmayın.</li>
+                <li>Tekrar taramalarda <code>--cache_dir</code> verin.</li>
+                <li>Aynı resmi tekrar indirmek istemiyorsanız <code>--skip_existing_sha1</code> ekleyin.</li>
+                <li>Büyük URL setinde <code>--urls_file</code> verip <code>--max_bytes</code>'ı makul tutun.</li>
+            </ul>
+        </div>
+        <div class="callout danger">
+            <strong>tencent.com / certain CDN'er 403 Forbidden dönüyor.</strong>
+            User-Agent rastgele seçilir (<code>USER_AGENTS</code> listesinden). Bununla beraber <code>--cookies</code>'le session gönderin, ya da <code>--browser</code>'a.Playwright stealth kullanır (<code>HAS_PLAYWRIGHT_STEALTH</code>).
+        </div>
+        <div class="callout">
+            <strong>Aynı resim 2 kere geldi.</strong>
+            Çözüm: <code>--phash</code> + <code>--phash_threshold 4</code> → görsel olarak benzer resimleri otomatik eler. Veya URL bazında dedup default açık; <code>--include_duplicates</code> kullanmıyorsanız aynı URL'li 2 resim gelmez.
+        </div>
+
+        <footer>
+            <p>scraper.py · ai_analyzer.py · documentation.html · <a href="https://github.com/anomalyco/opencode/issues">Istek/bug bildirmek için</a></p>
+        </footer>
+            </main>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var links = Array.prototype.slice.call(document.querySelectorAll('.sidebar a'));
+            var sections = links.map(function (l) {
+                var id = l.getAttribute('href').slice(1);
+                return document.getElementById(id);
+            }).filter(Boolean);
+
+            function onScroll() {
+                var pos = window.scrollY + 120;
+                var idx = -1;
+                for (var i = 0; i < sections.length; i++) {
+                    if (sections[i].offsetTop <= pos) idx = i;
+                }
+                links.forEach(function (l, i) {
+                    l.classList.toggle('active', i === idx);
+                });
+                var active = links[idx];
+                if (active && active.scrollIntoView) {
+                    var sidebar = document.querySelector('.sidebar');
+                    var r = active.getBoundingClientRect();
+                    var sr = sidebar.getBoundingClientRect();
+                    if (r.top < sr.top || r.bottom > sr.bottom) {
+                        active.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+            }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        })();
+    </script>
+</body>
+</html>

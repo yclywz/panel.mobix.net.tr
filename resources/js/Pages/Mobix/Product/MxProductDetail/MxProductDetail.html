@@ -1,0 +1,93 @@
+<div class="MxProductDetail">
+    <Head title="Ürün Detay"/>
+    <Toolbar class="mb-4 shrink-0 sticky top-0 lg:top-[-22px] z-10">
+        <template #start>
+            <div class="font-bold">
+                {{ product.name }} | Ürün Detay
+            </div>
+        </template>
+
+        <template #end>
+            <a @click="goBack()" class="bg-gray-500 hover:bg-gray-600 text-white font-medium px-4 py-2 rounded-lg cursor-pointer">Ürün Listesi</a>
+        </template>
+    </Toolbar>
+    <div class="grid gap-4 grid-cols-12">
+        <div class="col-span-12 md:col-span-12 lg:col-span-3">
+            <div class="bg-white p-3 rounded-xl border border-gray-200 mb-3">
+                <div class="relative cursor-pointer">
+                    <img :src="product.image[0].min_src" class="rounded-lg mb-3">
+                    <div class="absolute bottom-3 left-3">
+                        <Button @click="drawer.galeria = true">Galeri Aç</Button>
+                    </div>
+                </div>
+
+                <div class="font-bold text-[16px] mb-1">{{ product.name }}</div>
+                <div class="font-light">
+                    <a class="hover:text-sky-600 cursor-pointer" @click="productListCategory(product.category_id)">{{product.category.name }}</a>
+                    /
+                    <a class="hover:text-sky-600 cursor-pointer" @click="productListCategory(product.category_id,product.category_sub_id)">{{product.category_sub.name }}</a>
+                </div>
+            </div>
+
+            <a :href="`/mobix/prodecer/detail/${product.prodecer_id}`" class="bg-white p-3 flex rounded-xl border border-gray-200 mb-3 hover:bg-orange-100/50 hover:border-orange-400 group/prodecer">
+                <div class="grid gap-2 grid-cols-12">
+                    <div class="col-span-3 p-3 rounded-xl border border-gray-200 bg-white group-hover/prodecer:border-orange-400">
+                        <img :src="product.prodecer.src" class="rounded-lg">
+                    </div>
+                    <div class="col-span-9 hover:text-orange-600 ">
+                        <div class="mb-2">{{ product.prodecer.name }}</div>
+                        <div class="mb-0 text-sm">{{ product.prodecer.address }}</div>
+                        <div class="mb-0 text-sm">{{ product.prodecer.town_name }} / {{ product.prodecer.city_name }} /
+                            {{ product.prodecer.country_name }}
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-span-12 lg:col-span-9">
+            <div class="inline-flex rounded-lg overflow-hidden border border-[#1e293b] bg-[#334155] mb-4">
+                <button class="flex-1 py-2 px-3 text-center transition-colors flex items-center justify-center text-[1rem]" :class="detail.tabs === 'image' ? 'bg-[#0f172a] text-white' : 'text-slate-300 hover:bg-[#1e293b] hover:text-white'" @click="getImageAxios()">
+                    Ürünler
+                </button>
+                <button class="flex-1 py-2 px-3 text-center transition-colors flex items-center justify-center text-[1rem]" :class="detail.tabs === 'seller' ? 'bg-[#0f172a] text-white' : 'text-slate-300 hover:bg-[#1e293b] hover:text-white'" @click="getSellerAxios()">
+                    Bayiler
+                </button>
+            </div>
+            <div v-show="detail.tabs == 'image'">
+                <div class="bg-white p-3 border border-gray-300 rounded-xl">
+                    <a :href="`/mobix/product/upload/${product.id}`" class="bg-sky-600 hover:bg-sky-900 text-white rounded-lg py-2 px-3">Resim Yükle</a>
+                </div>
+                <div class="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 p-4 mt-0 transition-all duration-500">
+                    <div v-for="image in detail.images" :key="image.id">
+                        <Image alt="Image" class="product-wrapper bg-white rounded-2xl border border-slate-200 hover:shadow-lg hover:border-slate-300 transition-all duration-300 group/card relative overflow-hidden cursor-pointer" preview>
+                            <template #previewicon><i class="pi pi-search"></i></template>
+                            <template #image><img v-lazy="image.min_src" alt="image"/></template>
+                            <template #preview="slotProps">
+                                <img v-lazy="image.full_src" alt="preview" :style="slotProps.style" @click="slotProps.onClick"/>
+                            </template>
+                        </Image>
+                    </div>
+                </div>
+            </div>
+            <div v-if="detail.tabs == 'seller'">
+                <div class="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 p-4 mt-0 transition-all duration-500">
+                    <div v-for="row in detail.seller" :key="row.id">
+                        <div class="bg-white border border-gray-200 rounded-xl p-3 h-full hover:border-sky-300 hover:bg-gray-100/50 cursor-pointer hover:shadow-lg">
+                            <img v-lazy="row.seller?.cdn" class="mb-2 border border-gray-200 rounded-lg"/>
+                            <div class="font-bold">{{row.seller?.name}}</div>
+                            <div class="font-light mb-4">{{row.seller?.town?.name}} / {{row.seller?.city?.name}} / {{row.seller?.country?.name}}</div>
+                            <div class="flex rounded-lg overflow-hidden" v-if="row.seller">
+                                <a :href="`/mobix/seller/detail/${row.seller_id}`" class="flex-1 bg-gray-600 text-sm hover:bg-sky-900 text-white py-2 px-4 text-center">Bayi <span class="hidden md:inline">Detay</span></a>
+                                <a href="" class="flex-1 bg-gray-600 hover:bg-sky-900 text-sm text-white py-2 px-4 text-center">Hizmet <span class="hidden md:inline">Detay</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<Drawer v-model:visible="drawer.galeria" :header="product.name" position="full">
+    <ProductGallery :images="detail.images"/>
+</Drawer>
