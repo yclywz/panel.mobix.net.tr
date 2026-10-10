@@ -18,6 +18,7 @@
     "dependencies": {
         "@inertiajs/vue3": "^3.1.1",
         "@primeuix/themes": "^3.0.0",
+        "@primevue/core": "^5.0.1",
         "@tiptap/extension-code-block-lowlight": "^3.28.0",
         "@tiptap/extension-color": "^3.28.0",
         "@tiptap/extension-dropcursor": "^3.28.0",

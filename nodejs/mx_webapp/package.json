@@ -1,14 +1,15 @@
 {
   "name": "mx-webapp",
   "version": "1.0.0",
-  "description": "Standalone Node.js Server for Mobix Client",
+  "description": "Mobix proxy altyapısı — istemci kurmadan web üzerinden kullanım (mx_client çekirdeği)",
   "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
   "author": "Yücel Yavuz",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "test": "node --check server.js"
+  },
   "dependencies": {
-    "archiver": "^8.0.0",
+    "archiver": "7.0.1",
     "axios": "^1.6.7",
     "express": "^4.18.2",
     "iconv-lite": "^0.6.3",

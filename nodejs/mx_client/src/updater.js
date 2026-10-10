@@ -14,9 +14,33 @@ function sendUpdateStatus(data) {
   });
 }
 
+function isPublishConfigured() {
+  try {
+    const pkg = require('../package.json');
+    const pub = pkg && pkg.build && pkg.build.publish;
+    if (!pub || !pub.owner || !pub.repo) return false;
+    if (String(pub.owner).includes('GITHUB_') || String(pub.repo).includes('GITHUB_')) return false;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function initAutoUpdater() {
   if (!app.isPackaged) {
     console.log('[updater] Gelistirme ortami, guncelleme atlandi.');
+    return;
+  }
+
+  if (!isPublishConfigured()) {
+    console.log('[updater] Publish (owner/repo) yapılandırılmamış, otomatik güncelleme kapalı.');
+    return;
+  }
+
+  // Linux'ta electron-updater sadece AppImage'de çalışır (deb'de çalışmaz)
+  const { supportsAutoUpdate } = require('./platformHelper');
+  if (!supportsAutoUpdate(app)) {
+    console.log('[updater] Bu Linux paketi (deb) otomatik güncellemeyi desteklemiyor, atlandı.');
     return;
   }
 

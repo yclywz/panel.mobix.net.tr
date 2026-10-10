@@ -120,9 +120,6 @@ let currentSettings = {};
   }
 
   function applyToUI(s) {
-    // Genel
-    setSelectVal('s-language', s.language);
-
     // Başlangıç
     setCheckbox('s-startWithWindows', s.startWithWindows, 'startup-label');
 
@@ -132,8 +129,17 @@ let currentSettings = {};
     setInputVal('s-minImageWidth', s.minImageWidth);
     setInputVal('s-maxImageMB', Math.round((s.maxImageBytes || 5000000) / 1000000));
 
+    // Güvenlik
+    setInputVal('s-allowedDomains', (s.allowedDomains || []).join(', '));
+    setInputVal('s-uploadEndpoint', s.uploadEndpoint);
+    setInputVal('s-proxyToken', s.proxyToken || '');
+    setInputVal('s-corsOrigins', (s.corsOrigins || []).join(', '));
+    setInputVal('s-zipMaxCount', s.zipMaxCount || 100);
+    setInputVal('s-zipMaxMB', Math.round((s.zipMaxBytes || 200 * 1024 * 1024) / 1024 / 1024));
+
     // Görünüm
     setCheckbox('s-fullscreen', s.fullscreen, 'fullscreen-label');
+    setCheckbox('s-minimizeToTray', s.minimizeToTray !== false, 'tray-label');
 
     // Tema
     const isDark = (s.theme === 'dark');
@@ -198,16 +204,56 @@ let currentSettings = {};
   }
 
   // ── Save Settings ───────────────────────────────────────────────────────────
+  function generateToken() {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let t = '';
+    const buf = new Uint32Array(32);
+    (window.crypto || {}).getRandomValues ? window.crypto.getRandomValues(buf) : buf.forEach((_, i) => buf[i] = Math.floor(Math.random() * 4294967295));
+    for (let i = 0; i < 32; i++) t += chars[buf[i] % chars.length];
+    document.getElementById('s-proxyToken').value = t;
+    showToast('Token üretildi — kaydetmeyi unutmayın!');
+  }
+
+  async function testConnection() {
+    const port = parseInt(document.getElementById('s-port').value) || 34561;
+    const token = (document.getElementById('s-proxyToken').value || '').trim();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    try {
+      const res = await fetch(`http://localhost:${port}/health${qs ? '' : ''}`);
+      // /health herkese açık; token'lı uçları da dene
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      let extra = '';
+      if (token) {
+        const r2 = await fetch(`http://localhost:${port}/profiles?token=${encodeURIComponent(token)}`);
+        extra = r2.ok ? ' + token OK' : ' (token HATALI)';
+      }
+      showToast(`Bağlantı OK (v${data.version}, port ${data.port})${extra}`);
+    } catch (e) {
+      showToast('Bağlantı hatası: ' + e.message, true);
+    }
+  }
+
   async function saveAllSettings() {
+    const domains = (document.getElementById('s-allowedDomains').value || '')
+      .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
+    const origins = (document.getElementById('s-corsOrigins').value || '')
+      .split(',').map(d => d.trim()).filter(Boolean);
     const newSettings = {
-      language:        document.getElementById('s-language').value,
       startWithWindows: document.getElementById('s-startWithWindows').checked,
-      port:            parseInt(document.getElementById('s-port').value) || 3456,
+      port:            parseInt(document.getElementById('s-port').value) || 34561,
       proxyTimeout:    parseInt(document.getElementById('s-proxyTimeout').value) || 30,
       minImageWidth:   parseInt(document.getElementById('s-minImageWidth').value) || 100,
       maxImageBytes:   (parseInt(document.getElementById('s-maxImageMB').value) || 5) * 1000000,
       fullscreen:      document.getElementById('s-fullscreen').checked,
+      minimizeToTray:  document.getElementById('s-minimizeToTray').checked,
       theme:           document.getElementById('s-darkmode').checked ? 'dark' : 'light',
+      allowedDomains:  domains,
+      uploadEndpoint:  document.getElementById('s-uploadEndpoint').value.trim(),
+      proxyToken:      (document.getElementById('s-proxyToken').value || '').trim(),
+      corsOrigins:     origins,
+      zipMaxCount:     Math.max(1, Math.min(500, parseInt(document.getElementById('s-zipMaxCount').value) || 100)),
+      zipMaxBytes:     Math.max(10, Math.min(1024, parseInt(document.getElementById('s-zipMaxMB').value) || 200)) * 1024 * 1024,
     };
 
     try {
@@ -239,9 +285,9 @@ let currentSettings = {};
   function resetSettings() {
     if (!confirm('Tüm ayarlar varsayılana sıfırlanacak. Emin misiniz?')) return;
     const defaults = {
-      port: 3456, fullscreen: true, startWithWindows: false,
+      port: 34561, fullscreen: true, startWithWindows: false, minimizeToTray: true,
       proxyTimeout: 30, minImageWidth: 100, maxImageBytes: 5000000,
-      language: 'tr', theme: 'light'
+      theme: 'light', allowedDomains: [], uploadEndpoint: ''
     };
     applyToUI(defaults);
     showToast('Değerler sıfırlandı — kaydetmeyi unutmayın!');

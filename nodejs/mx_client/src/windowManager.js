@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const { loadSettings } = require('./settingsManager');
+const { getIconPath } = require('./platformHelper');
 
 let mainWindow = null;
 let settingsWindow = null;
@@ -22,7 +23,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false
     },
-    icon: path.join(app.getAppPath(), 'mx.ico')
+    icon: getIconPath(app)
   });
 
   mainWindow.loadFile('index.html');
@@ -35,9 +36,17 @@ function createWindow() {
   });
 
   mainWindow.on('close', (event) => {
-    if (!global.isQuitting) {
+    if (global.isQuitting) return;
+    // minimizeToTray açıksa tepsiye küçült, kapalıysa uygulamadan çık
+    let toTray = true;
+    try {
+      toTray = loadSettings().minimizeToTray !== false;
+    } catch (_) {}
+    if (toTray) {
       event.preventDefault();
       mainWindow.hide();
+    } else {
+      global.isQuitting = true;
     }
   });
 
@@ -64,14 +73,14 @@ function openSettingsWindow() {
     show: false,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: '#f4f6fb',
+    backgroundColor: '#14142a',
     modal: false,
     webPreferences: {
       preload: path.join(app.getAppPath(), 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     },
-    icon: path.join(app.getAppPath(), 'mx.ico')
+    icon: getIconPath(app)
   });
 
   settingsWindow.loadFile('settings.html');
@@ -98,7 +107,16 @@ function getSettingsWindow() {
 function initWindowIPC() {
   ipcMain.on('pencere-kapat', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.hide();
+      let toTray = true;
+      try {
+        toTray = loadSettings().minimizeToTray !== false;
+      } catch (_) {}
+      if (toTray) {
+        mainWindow.hide();
+      } else {
+        global.isQuitting = true;
+        app.quit();
+      }
     } else {
       global.isQuitting = true;
       app.quit();
@@ -129,7 +147,13 @@ function initWindowIPC() {
   });
 
   ipcMain.on('open-external', (event, url) => {
-    shell.openExternal(url);
+    // Yalnızca güvenli şemalar (javascript:/file: engellenir)
+    const { isOpenableUrl } = require('./security');
+    if (isOpenableUrl(url)) {
+      shell.openExternal(url).catch((e) => console.warn('[open-external] hata:', e.message));
+    } else {
+      console.warn('[open-external] engellendi:', String(url).substring(0, 120));
+    }
   });
 }
 

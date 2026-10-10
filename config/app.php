@@ -9,6 +9,11 @@ return [
 
     'mx_cdn' => 'https://cdn.mobixsys.com/',
 
+    // Otomatik ürün yükleme (AutoScript) proxy adresi — .env'den değiştirilir
+    'mx_webapp_url' => env('MX_WEBAPP_URL', 'https://webproxy.mobixsys.com'),
+    // Sunucu proxy tokenı (yerel istemci tokenından farklı olabilir)
+    'mx_webapp_token' => env('MX_WEBAPP_TOKEN', ''),
+
     'version' => '1.0.0.0001',
 
     'timezone' => env('APP_TIMEZONE', 'Europe/Istanbul'),

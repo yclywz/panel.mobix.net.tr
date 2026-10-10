@@ -29,13 +29,14 @@ class MobixProductImage extends Model
 
     protected function buildUrl(string $filename): string
     {
-        $path = trim($this->folder, '/') . '/' . $filename;
+        $path = $this->folder. '/' . $filename;
 
         if ($this->cdn == 1) {
             return rtrim(config('app.mx_cdn'), '/') . '/'. $path;
         }
 
-        return Storage::disk('public')->url($path);
+        $ulr = Storage::disk('public')->url($path);
+        return str_replace('//', '/', $ulr);
     }
 
 

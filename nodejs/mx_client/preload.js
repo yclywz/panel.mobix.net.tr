@@ -28,6 +28,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ── Dinleyicileri temizle ──
   temizle: (kanal) => ipcRenderer.removeAllListeners(kanal),
 
+  // ── Sunucu aksiyonları (önbellek/havuz/log) ──
+  serverAction: (action) => ipcRenderer.invoke('server-action', action),
+  onActionResult: (callback) => {
+    ipcRenderer.on('action-result', (event, data) => callback(data));
+  },
+
   // ── Resim indirme ──
   downloadImage: (url) => ipcRenderer.invoke('download-image', url),
 
@@ -36,6 +42,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSettings:    (settings)   => ipcRenderer.invoke('save-settings', settings),
   getStartupStatus: ()          => ipcRenderer.invoke('get-startup-status'),
   getAppInfo:      ()           => ipcRenderer.invoke('get-app-info'),
+  getServerInfo:   ()           => ipcRenderer.invoke('get-server-info'),
 
   // ── Ayarlar penceresi ──
   openSettings: () => ipcRenderer.send('open-settings'),

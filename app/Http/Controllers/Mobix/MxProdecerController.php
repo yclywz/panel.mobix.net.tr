@@ -37,7 +37,7 @@ class MxProdecerController extends Controller
         }
     }
 
-    public function Detail(Request $request)
+    public function detail(Request $request)
     {
         return Inertia::render('Mobix/Prodecer/MxProdecerDetail',[
             "detail" => MobixProdecer::where('id',$request->id)->firstOrFail()
@@ -214,5 +214,37 @@ class MxProdecerController extends Controller
     public function getProdecerCommentList(Request $request)
     {
         return MobixProdecerComment::where('prodecer_id',$request->prodecer_id)->orderBy('id','desc')->paginate(20);
+    }
+
+
+    public function autoScript() {
+        return Inertia::render('Mobix/Prodecer/AutoScript/MxAutoScriptList');
+    }
+
+    public function autoScriptAdd() {
+        return Inertia::render('Mobix/Prodecer/AutoScript/MxAutoScriptDetail', [
+            "script" => null,
+            "webappUrl" => config('app.mx_webapp_url'),
+            "webappToken" => config('app.mx_webapp_token'),
+        ]);
+    }
+
+    public function autoScriptDetail(Request $request) {
+        $script = \App\Models\Mobix\MobixAutoScript::with([
+            'prodecer' => fn($q) => $q->select('id', 'name'),
+        ])->findOrFail($request->id);
+        return Inertia::render('Mobix/Prodecer/AutoScript/MxAutoScriptDetail', [
+            "script" => $script,
+            "webappUrl" => config('app.mx_webapp_url'),
+            "webappToken" => config('app.mx_webapp_token'),
+        ]);
+    }
+
+    public function autoScriptWizard() {
+        return Inertia::render('Mobix/Prodecer/AutoScript/MxAutoScriptWizard');
+    }
+
+    public function autoScriptReview() {
+        return Inertia::render('Mobix/Prodecer/AutoScript/MxAutoScriptReview');
     }
 }

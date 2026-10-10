@@ -686,8 +686,8 @@ const clickCategorySub = (category_id,category_sub_id) => {
 
                   <div class="px-3 py-2 relative">
                     <a :href="`/mobix/product/detail/${product.id}`"><div class="font-bold text-slate-700 text-[16px] mt-[2px] mb-3 group-hover/card:text-[#20a8e1] transition-colors">{{ product.name }}</div></a>
-                    <div class="text-sm text-slate-400 font-light" @click="clickCategory(product.category_id)">{{ product.category.name }}</div>
-                    <div class="text-sm text-slate-400 font-light" @click="clickCategorySub(product.category_id,product.category_sub_id)">{{ product.category_sub.name }}</div>
+                    <div class="text-sm text-slate-400 font-light" @click="clickCategory(product.category_id)">{{ product.category?.name }}</div>
+                    <div class="text-sm text-slate-400 font-light" @click="clickCategorySub(product.category_id,product.category_sub_id)">{{ product.category_sub?.name }}</div>
                   </div>
 
                   <div v-if="filtre.statisticsShow == true" class="grid gap-4 grid-cols-3 p-4">

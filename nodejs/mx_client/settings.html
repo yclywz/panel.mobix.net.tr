@@ -14,6 +14,7 @@
 
 <body>
 
+  <div class="settings-card">
   <!-- Titlebar -->
   <div class="titlebar">
     <div class="titlebar-left">
@@ -60,20 +61,6 @@
         <div class="section-header">
           <div class="section-title">Genel Ayarlar</div>
           <div class="section-desc">Uygulamanın temel davranışını buradan yapılandırabilirsiniz.</div>
-        </div>
-
-        <div class="group">
-          <div class="group-title">Dil & Bölge</div>
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-name">Arayüz Dili</div>
-              <div class="setting-hint">Uygulama dilini seçin</div>
-            </div>
-            <select class="setting-select" id="s-language">
-              <option value="tr">🇹🇷 Türkçe</option>
-              <option value="en">🇬🇧 English</option>
-            </select>
-          </div>
         </div>
 
         <div class="group">
@@ -136,9 +123,76 @@
                 başlatma gerekir)</div>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-              <input type="number" class="setting-input" id="s-port" min="1024" max="65535" placeholder="3456">
+              <input type="number" class="setting-input" id="s-port" min="1024" max="65535" placeholder="34561">
               <span class="input-suffix">/ TCP</span>
             </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Güvenlik</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">İzinli Domainler</div>
+              <div class="setting-hint">Virgülle ayırın (örn: site1.com, site2.com). Boş bırakılırsa tüm sitelere açıktır (açık mod).</div>
+            </div>
+            <input type="text" class="setting-input" id="s-allowedDomains" placeholder="örn: magazam.com" style="width:220px;">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Proxy Token</div>
+              <div class="setting-hint">Doluysa /proxy, /verify-images, /download-zip, /electron-file ve socket ?token=/x-proxy-token ister. Boş = açık mod.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="text" class="setting-input" id="s-proxyToken" placeholder="boş = kapalı" style="width:180px;" autocomplete="off">
+              <button class="btn btn-ghost" onclick="generateToken()" title="Rastgele token üret">🎲</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">CORS Origin Allowlist</div>
+              <div class="setting-hint">Virgülle ayırın (örn: https://panel.mobix.net.tr). Boş = * (tüm originler).</div>
+            </div>
+            <input type="text" class="setting-input" id="s-corsOrigins" placeholder="boş = *" style="width:220px;">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Bağlantı Testi</div>
+              <div class="setting-hint">Yerel sunucunun /health ucunu port + token ile test eder.</div>
+            </div>
+            <button class="btn btn-ghost" onclick="testConnection()">🔌 Test Et</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">ZIP Koruması</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Max Resim / ZIP</div>
+              <div class="setting-hint">Tek ZIP isteğinde en fazla resim (1-500)</div>
+            </div>
+            <input type="number" class="setting-input" id="s-zipMaxCount" min="1" max="500" placeholder="100" style="width:120px;">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Max Toplam / ZIP</div>
+              <div class="setting-hint">ZIP toplam boyutu aşarsa 413 döner</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="setting-input" id="s-zipMaxMB" min="10" max="1024" placeholder="200" style="width:120px;">
+              <span class="input-suffix">MB</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Resim Yükleme</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Yükleme Endpoint'i</div>
+              <div class="setting-hint">Socket üzerinden gelen resimlerin POST edileceği adres (boş = kapalı)</div>
+            </div>
+            <input type="text" class="setting-input" id="s-uploadEndpoint" placeholder="https://..." style="width:220px;">
           </div>
         </div>
 
@@ -190,6 +244,19 @@
 
         <div class="group">
           <div class="group-title">Pencere Davranışı</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Tepsiye Küçült</div>
+              <div class="setting-hint">Açıkken kapatma pencereyi tepsiye indirir, kapalıyken uygulamadan çıkar</div>
+            </div>
+            <div class="toggle-wrap">
+              <span class="toggle-label" id="tray-label">AÇIK</span>
+              <label class="toggle">
+                <input type="checkbox" id="s-minimizeToTray" onchange="updateToggleLabel(this, 'tray-label')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-name">Tam Ekran Başlat</div>
@@ -275,7 +342,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-name" id="update-status-text">Durum: Bekleniyor</div>
-              <div class="setting-hint" id="update-status-desc">Mobix Client versiyon kontrolü için butona tıklayın.
+              <div class="setting-hint" id="update-status-desc">Mobix Client versiyon kontrolü için butona tıklayın. Not: Linux'ta yalnızca AppImage otomatik güncellenir (.deb manuel kurulur). package.json → build.publish owner/repo doldurulmadan güncelleme çalışmaz.
               </div>
             </div>
             <div class="footer-right" id="update-actions">
@@ -296,6 +363,7 @@
       <button class="btn btn-primary" onclick="saveAllSettings()">✓ Kaydet</button>
     </div>
   </div>
+  </div><!-- /settings-card -->
 
   <!-- Toast -->
   <div class="toast" id="toast"></div>

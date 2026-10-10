@@ -1,5 +1,13 @@
 // SiteBot Inspector Script - iframe içine enjekte edilir
 (function () {
+    // Vue her loadSite'te benzersiz frameToken üretir ve postMessage ile iletir;
+    // inspector ilk mesajda öğrenir, sonraki tüm yanıtlarda geri ekler.
+    let frameToken = '';
+    function notify(msg) {
+        try {
+            window.parent.postMessage({ frameToken: frameToken, ...msg }, '*');
+        } catch (e) {}
+    }
     let hoverHighlightEl = null;
     let hoverTooltipEl = null;
     let selectionHighlights = new Map();
@@ -21,18 +29,44 @@
 
 
     // ===== XHR & Fetch Interceptor (AĞ TRAFİĞİNDEKİ JSON GÖRSELLERİNİ YAKALAMA) =====
+    // Sadece JSON içerik + 2MB cap: büyük HTML/binary yanıtlarda .text() maliyetini önler.
+    // Mutlak + relative URL'ler yakalanır, baseURI ile tam URL'ye çevrilir.
     window.__sitebotCapturedImages = new Set();
+    const IMG_ABS_RE = /(https?:\/\/[^\s"'<>,\\]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>,\\]+)?)/gi;
+    const IMG_REL_RE = /([\/a-z0-9_.\-][\/a-z0-9_.\-%]*\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>,\\]*)?)/gi;
+    function collectImgUrls(text) {
+        if (!text || text.length < 50 || text.length > 2 * 1024 * 1024) return;
+        if (text.indexOf('.jpg') === -1 && text.indexOf('.png') === -1 && text.indexOf('.webp') === -1 && text.indexOf('.jpeg') === -1 && text.indexOf('.avif') === -1) return;
+        let m;
+        IMG_ABS_RE.lastIndex = 0;
+        while ((m = IMG_ABS_RE.exec(text)) !== null) {
+            window.__sitebotCapturedImages.add(m[1].replace(/\\\//g, '/'));
+            if (window.__sitebotCapturedImages.size > 500) break;
+        }
+        IMG_REL_RE.lastIndex = 0;
+        let rel = 0;
+        while ((m = IMG_REL_RE.exec(text)) !== null && rel < 50) {
+            try {
+                const abs = new URL(m[1], document.baseURI).href;
+                if (abs.indexOf('/proxy?') === -1) window.__sitebotCapturedImages.add(abs);
+                rel++;
+            } catch (_) {}
+            if (window.__sitebotCapturedImages.size > 500) break;
+        }
+    }
     const originalFetch = window.fetch;
     window.fetch = async function (...args) {
         try {
             const response = await originalFetch.apply(this, args);
-            const clone = response.clone();
-            clone.text().then(text => {
-                if (text && text.length > 50 && (text.includes('.jpg') || text.includes('.png') || text.includes('.webp'))) {
-                    const match = text.match(/(https?:\/\/[^\s"'<>,\\]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>,\\]+)?)/gi);
-                    if (match) match.forEach(m => window.__sitebotCapturedImages.add(m.replace(/\\\//g, '/')));
-                }
-            }).catch(e => { });
+            try {
+                const ct = (response.headers && response.headers.get('content-type')) || '';
+                const len = parseInt((response.headers && response.headers.get('content-length')) || '0', 10);
+                if (len > 2 * 1024 * 1024) return response;
+                // JSON/text olmayan (resim, font, octet) yanıtlarda parse etme
+                if (ct && ct.indexOf('json') === -1 && ct.indexOf('text') === -1 && ct.indexOf('javascript') === -1) return response;
+                const clone = response.clone();
+                clone.text().then(collectImgUrls).catch(e => { });
+            } catch (_) {}
             return response;
         } catch (e) { return originalFetch.apply(this, args); }
     };
@@ -42,11 +76,9 @@
     XMLHttpRequest.prototype.open = function () {
         this.addEventListener('load', function () {
             try {
-                const text = this.responseText;
-                if (text && text.length > 50 && (text.includes('.jpg') || text.includes('.png') || text.includes('.webp'))) {
-                    const match = text.match(/(https?:\/\/[^\s"'<>,\\]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>,\\]+)?)/gi);
-                    if (match) match.forEach(m => window.__sitebotCapturedImages.add(m.replace(/\\\//g, '/')));
-                }
+                const ct = (this.getResponseHeader && this.getResponseHeader('Content-Type')) || '';
+                if (ct && ct.indexOf('json') === -1 && ct.indexOf('text') === -1 && ct.indexOf('javascript') === -1) return;
+                collectImgUrls(this.responseText);
             } catch (e) { }
         });
         rawOpen.apply(this, arguments);
@@ -313,6 +345,37 @@
             });
         }
 
+        // 4b. Video poster + source srcset + og:image + ağda yakalananlar
+        try {
+            el.querySelectorAll('video[poster]').forEach(v => {
+                const p = v.getAttribute('poster');
+                if (p) addImageUrl(p, 'video-poster', 0, 0);
+            });
+            if (el.tagName === 'VIDEO' && el.getAttribute('poster')) addImageUrl(el.getAttribute('poster'), 'video-poster', 0, 0);
+            el.querySelectorAll('source[srcset], source[src]').forEach(sr => {
+                const ss = sr.getAttribute('srcset') || sr.getAttribute('src') || '';
+                ss.split(',').forEach(entry => {
+                    const parts = entry.trim().split(/\s+/);
+                    if (parts[0]) addImageUrl(parts[0], 'source', 0, 0);
+                });
+            });
+            // shadow DOM (açık kökler)
+            el.querySelectorAll('*').forEach(child => {
+                try {
+                    if (child.shadowRoot) {
+                        child.shadowRoot.querySelectorAll('img').forEach(si => {
+                            if (si.src) addImageUrl(si.src, si.alt || 'shadow', si.naturalWidth || 0, si.naturalHeight || 0);
+                        });
+                    }
+                } catch (_) {}
+            });
+            const og = document.querySelector('meta[property="og:image"]');
+            if (og && og.content) addImageUrl(og.content, 'og:image', 0, 0);
+            if (window.__sitebotCapturedImages) {
+                window.__sitebotCapturedImages.forEach(u => addImageUrl(u, 'network', 0, 0));
+            }
+        } catch (_) {}
+
         // Parent <a> tag (seçilen element bir <a> içindeyse)
         const parentA = el.closest('a');
         const parentLink = parentA && parentA.href ? parentA.href : '';
@@ -325,6 +388,51 @@
 
         if (parentLink && !links.includes(parentLink)) links.unshift(parentLink);
 
+        // 5. Ürün satırları (başlık-fiyat eşleşmesi): fiyat içeren en küçük bloklar
+        const products = [];
+        try {
+            const priceRe = /(\d[\d\s.,]*)\s*(₺|TL|TRY|\$|€|USD|EUR)/;
+            const seenProd = new Set();
+            const blocks = [el].concat(Array.from(el.querySelectorAll('*')));
+            blocks.forEach(b => {
+                let txt = '';
+                try { txt = b.innerText || ''; } catch (e2) {}
+                if (!txt || !priceRe.test(txt)) return;
+                // İç içe blokları ele: daha küçük çocukta da fiyat varsa bu bloğu atla
+                let childHasPrice = false;
+                try {
+                    const kids = b.children || [];
+                    for (let i = 0; i < kids.length; i++) {
+                        let kt = '';
+                        try { kt = kids[i].innerText || ''; } catch (e3) {}
+                        if (kt && priceRe.test(kt) && kt.length < txt.length) { childHasPrice = true; break; }
+                    }
+                } catch (e4) {}
+                if (childHasPrice) return;
+                const pm = txt.match(priceRe);
+                const price = pm ? pm[0].trim().replace(/\s+/g, ' ') : '';
+                const lines = txt.split(/\n+/).map(s => s.trim()).filter(s => s.length > 1);
+                let title = '';
+                for (let li = 0; li < lines.length; li++) {
+                    const ln = lines[li];
+                    if (!priceRe.test(ln) && ln.length > title.length) title = ln;
+                }
+                if (!title && lines.length) title = lines[0];
+                title = (title || '').slice(0, 120);
+                if (!title && !price) return;
+                let linkEl = null;
+                try { linkEl = (b.closest && b.closest('a')) || b.querySelector('a[href]'); } catch (e5) {}
+                const link = (linkEl && linkEl.href) ? linkEl.href : (parentLink || '');
+                let imEl = null;
+                try { imEl = (b.tagName === 'IMG') ? b : b.querySelector('img'); } catch (e6) {}
+                const img = (imEl && (imEl.src || imEl.getAttribute('data-src'))) ? (imEl.src || imEl.getAttribute('data-src')) : '';
+                const key = (title + '|' + price).slice(0, 160);
+                if (!key || seenProd.has(key) || seenProd.size >= 50) return;
+                seenProd.add(key);
+                products.push({ title: title, price: price, link: link, img: img });
+            });
+        } catch (e7) {}
+
         // KAPSAMLI ÜST-KAPSAYICI ve AKILLI SAYFA GENELİ (Global Directory) tarama 
         // Kullanıcının "Sadece seçtiğim yeri tara" isteğini (143 adet rastgele resim dahil ederek) 
         // bozduğu için DEAKTİF edildi. Artık sadece "Tıklanan div ve içindeki (el.querySelectorAll)" resimler alınıyor.
@@ -336,7 +444,7 @@
             texts: el.innerText ? el.innerText.split(/\n+/).map(t => t.trim()).filter(t => t.length > 0) : [],
             html: el.outerHTML.substring(0, 1000),
             attributes: Array.from(el.attributes).map(attr => ({ name: attr.name, value: attr.value })),
-            links, parentLink, images,
+            links, parentLink, images, products,
             rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
         };
     }
@@ -416,7 +524,7 @@
                     selectedElements.forEach(selEl => {
                         try { selectedData.push(extractElementData(selEl)); } catch (err) {}
                     });
-                    window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+                    notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
                 }
             }
         }, true);
@@ -458,7 +566,7 @@
             // Sidebar'ı güncelle
             const selectedData = [];
             try { selectedElements.forEach(sel => { try { selectedData.push(extractElementData(sel)); } catch(err) {} }); } catch(e2) {}
-            window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+            notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
         }
     }, true);
 
@@ -485,7 +593,7 @@
             else cls = String(e.target.className || '');
         } catch (err) { }
 
-        window.parent.postMessage({ type: 'sitebot-hover', data: { tagName: e.target.tagName.toLowerCase(), id: e.target.id || null, className: cls || null } }, '*');
+        notify({ type: 'sitebot-hover', data: { tagName: e.target.tagName.toLowerCase(), id: e.target.id || null, className: cls || null } }, '*');
     }, true);
 
     function hideHoverElements() {
@@ -525,7 +633,7 @@
             if (link && link.href && !link.href.startsWith('javascript:') && link.href !== '#') {
                 e.preventDefault();
                 e.stopPropagation();
-                window.parent.postMessage({ type: 'sitebot-navigate', url: link.href }, '*');
+                notify({ type: 'sitebot-navigate', url: link.href }, '*');
             }
             return;
         }
@@ -553,7 +661,7 @@
                 removeSelectionHighlight(targetEl);
                 const selectedData = [];
                 try { selectedElements.forEach(el => { try { selectedData.push(extractElementData(el)); } catch(err) {} }); } catch(e2) {}
-                window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+                notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
             }
             return;
         }
@@ -570,11 +678,36 @@
         }
         const selectedData = [];
         try { selectedElements.forEach(el => { try { selectedData.push(extractElementData(el)); } catch (err) { } }); } catch (e2) { }
-        window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+        notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
         return false;
     }, true);
 
+    let scrollTimer = null;
+    let scanCancelledFlag = false;
     window.addEventListener('message', function (e) {
+        if (!e.data || typeof e.data !== 'object') return;
+        // Token öğrenme: ilk geçerli mesajdaki token oturuma bağlanır, sonrakiler doğrulanır
+        if (e.data.frameToken) {
+            if (!frameToken) frameToken = e.data.frameToken;
+            else if (e.data.frameToken !== frameToken) return;
+        }
+        if (e.data.type === 'sitebot-cancel-scan') {
+            scanCancelledFlag = true;
+            if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
+            return;
+        }
+        if (e.data.type === 'sitebot-paginate-next') {
+            try {
+                const btn = document.querySelector(e.data.selector);
+                if (btn) {
+                    btn.click();
+                    notify({ type: 'sitebot-scan-done', paginated: true, page: e.data.page });
+                } else {
+                    notify({ type: 'sitebot-next-failed' });
+                }
+            } catch (err) { notify({ type: 'sitebot-next-failed' }); }
+            return;
+        }
         if (e.data.type === 'sitebot-toggle-inspector' || e.data.type === 'TOGGLE_INSPECTOR') {
             isInspectorActive = e.data.active;
             if (!isInspectorActive && hoverHighlightEl) hoverHighlightEl.style.display = 'none';
@@ -591,8 +724,8 @@
                 const elements = document.querySelectorAll(e.data.selector);
                 const results = [];
                 elements.forEach((el, i) => { if (i < 10) results.push({ index: i, text: el.innerText ? el.innerText.substring(0, 200) : '', html: el.outerHTML.substring(0, 500) }); });
-                window.parent.postMessage({ type: 'sitebot-test-result', count: elements.length, results }, '*');
-            } catch (err) { window.parent.postMessage({ type: 'sitebot-test-result', error: err.message }, '*'); }
+                notify({ type: 'sitebot-test-result', count: elements.length, results }, '*');
+            } catch (err) { notify({ type: 'sitebot-test-result', error: err.message }, '*'); }
         }
         if (e.data.type === 'sitebot-deselect-selector') {
             try {
@@ -635,7 +768,7 @@
                         try { selectedData.push(extractElementData(selEl)); } catch (err) {}
                     });
 
-                    window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+                    notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
                 }
             } catch (err) { }
         }
@@ -666,7 +799,7 @@
                         selectedElements.add(el.parentElement);
                         addSelectionHighlight(el.parentElement);
                         el.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        window.parent.postMessage({ type: 'sitebot-select', data: [extractElementData(el.parentElement)], multi: false }, '*');
+                        notify({ type: 'sitebot-select', data: [extractElementData(el.parentElement)], multi: false }, '*');
                     } else {
                         console.log('No parent element found');
                     }
@@ -681,7 +814,7 @@
                     selectedElements.forEach(el => {
                         try { selectedData.push(extractElementData(el)); } catch (err) {}
                     });
-                    window.parent.postMessage({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
+                    notify({ type: 'sitebot-select', data: selectedData, multi: selectedData.length > 1 }, '*');
                 }
             } catch (err) { }
         }
@@ -695,7 +828,7 @@
                         selectedElements.add(el.firstElementChild);
                         addSelectionHighlight(el.firstElementChild);
                         el.firstElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        window.parent.postMessage({ type: 'sitebot-select', data: [extractElementData(el.firstElementChild)], multi: false }, '*');
+                        notify({ type: 'sitebot-select', data: [extractElementData(el.firstElementChild)], multi: false }, '*');
                     } else {
                         console.log('No child element found');
                     }
@@ -710,10 +843,10 @@
 
                 setTimeout(() => {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
-                    window.parent.postMessage({ type: 'sitebot-scan-done' }, '*');
+                    notify({ type: 'sitebot-scan-done' }, '*');
                 }, 1000);
             } catch (err) {
-                window.parent.postMessage({ type: 'sitebot-scan-done' }, '*');
+                notify({ type: 'sitebot-scan-done' }, '*');
             }
         }
 
@@ -762,8 +895,16 @@
                 if (step <= 0 || !step || isNaN(step)) step = 300; // Olası infinite loop'u engeller
                 let maxScroll = document.body.scrollHeight;
                 let iterations = 0;
+                scanCancelledFlag = false;
+                if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
 
-                let scrollTimer = setInterval(() => {
+                scrollTimer = setInterval(() => {
+                    if (scanCancelledFlag) {
+                        clearInterval(scrollTimer);
+                        scrollTimer = null;
+                        window.scrollTo(0, originalPos);
+                        return;
+                    }
                     pos += step;
                     iterations++;
                     window.scrollTo(0, pos);
@@ -772,6 +913,7 @@
 
                     if (pos >= maxScroll || iterations > 75) { // Yaklaşık ~11 sn limit
                         clearInterval(scrollTimer);
+                        scrollTimer = null;
                         setTimeout(() => {
                             if (window.jQuery) {
                                 try { window.jQuery('.owl-carousel').trigger('to.owl.carousel', [0, 1]); } catch (er) { }
@@ -782,12 +924,12 @@
                             });
 
                             window.scrollTo(0, originalPos);
-                            window.parent.postMessage({ type: 'sitebot-scan-done' }, '*');
+                            notify({ type: 'sitebot-scan-done' }, '*');
                         }, 1000);
                     }
                 }, 150);
             } catch (e) {
-                window.parent.postMessage({ type: 'sitebot-scan-done' }, '*');
+                notify({ type: 'sitebot-scan-done' }, '*');
             }
         }
 

@@ -13,14 +13,14 @@
         <span v-text="previewMode ? 'Düzenle' : 'Önizle'"></span>
       </button>
       <button class="btn-outline-sec" @click="exportJSON()"><i class="bi bi-download"></i> JSON İndir</button>
-      
+
       <!-- Laravel Form Submit Button Example -->
       <button class="btn-primary-ed" @click="submitToBackend()"><i class="bi bi-cloud-arrow-up"></i> Kaydet</button>
     </div>
   </nav>
 
   <!-- TOAST -->
-  <div v-show="toastMsg"  
+  <div v-show="toastMsg"
     style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;
            background:#0f172a;color:#fff;padding:10px 18px;border-radius:8px;
            font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,.2)">
@@ -702,7 +702,7 @@
   <!-- ======================================================== -->
   <div id="fm-modal-overlay" v-show="fmOpen" style="display:none" @click.self="fmOpen = false">
     <div id="fm-modal" v-show="fmOpen">
-      
+
       <div class="fm-hdr">
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-images" style="color:var(--accent)"></i>
@@ -762,11 +762,11 @@
     </div>
   </div>
 
-  
 
-  
-  
-  
+
+
+
+
 
 </div>
 </template>
@@ -1176,9 +1176,9 @@ const onColDragLeave = (evt) => {
 // ── HELPERS ───────────────────────────────────────────────────
 const submitToBackend = () => {
   showToast('Kaydediliyor...');
-  
+
   router.post('/blog/save', {
-    blog_content_json: JSON.stringify(canvas.value) 
+    blog_content_json: JSON.stringify(canvas.value)
   }, {
     onSuccess: () => {
       showToast('✅ Başarıyla kaydedildi!');
@@ -1886,10 +1886,10 @@ body {
   padding: 16px 20px; border-top: 1px solid var(--border); background: white;
 }
 .fm-tabs { display: flex; gap: 10px; margin-bottom: 16px; border-bottom: 2px solid var(--border); }
-.fm-tab { 
-  padding: 8px 16px; border: none; background: none; font-size: 14px; font-weight: 600; 
-  color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; 
-  margin-bottom: -2px; 
+.fm-tab {
+  padding: 8px 16px; border: none; background: none; font-size: 14px; font-weight: 600;
+  color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
 }
 .fm-tab.active { color: var(--accent); border-color: var(--accent); }
 
@@ -1913,7 +1913,7 @@ body {
 .fm-item.selected::after {
   content: '\F62A'; font-family: 'bootstrap-icons'; position: absolute;
   top: 6px; right: 6px; background: var(--accent); color: white;
-  width: 24px; height: 24px; border-radius: 50%; display: flex; 
+  width: 24px; height: 24px; border-radius: 50%; display: flex;
   align-items: center; justify-content: center; font-size: 14px;
 }
 .fm-item-del {

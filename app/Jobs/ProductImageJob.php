@@ -33,8 +33,6 @@ class ProductImageJob implements ShouldQueue
      */
     public function handle(): void
     {
-
-
         $folder = $this->data['folder'] ?? null;
         $src = $this->data['src'] ?? null;
         $productId = $this->data['product_id'] ?? null;

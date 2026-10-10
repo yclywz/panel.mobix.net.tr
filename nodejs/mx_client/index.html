@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+    content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' http://localhost:* http://127.0.0.1:*; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*;">
   <title>Mobix Clint</title>
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap"
     rel="stylesheet">
@@ -23,6 +23,8 @@
     <div class="titlebar-controls">
       <button class="ctrl-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Tema değiştir"
         style="font-size:14px;">☀️</button>
+      <button class="ctrl-btn" onclick="openStatsDetail()" title="Sunucu detayları (istek, hata, önbellek, havuz)"
+        style="color: var(--accent); border-color: rgba(108,99,255,0.3);">📊</button>
       <button class="ctrl-btn" onclick="window.electronAPI.openSettings()" title="Ayarlar"
         style="color: var(--accent); border-color: rgba(108,99,255,0.3);">⚙</button>
       <button class="ctrl-btn" onclick="window.electronAPI.minimize()">─</button>
@@ -43,7 +45,8 @@
         <div class="server-status">
           <div class="status-dot"></div>
           <div class="status-info">
-            <div class="port">Çalışıyor</div>
+            <div class="port" id="server-port-line">Çalışıyor</div>
+            <div style="font-size:10px;color:var(--text2);margin-top:4px;" id="server-stats-line">—</div>
           </div>
         </div>
       </div>
@@ -53,9 +56,68 @@
         <div class="section-label">Bağlantılar (<span id="conn-count">0</span>)</div>
       </div>
       <div class="connections-list" id="connections-list">
-        <div style="font-size:10px; color: var(--text2); text-align:center; margin-top:20px;">
-          Henüz bağlantı yok
+        <div class="conn-empty" id="conn-empty">
+          <div style="margin-bottom:8px;">Henüz socket bağlantısı yok</div>
+          <div class="conn-hint">ℹ️ Site önizleme (<code>/proxy</code>) düz HTTP ile çalışır ve burada sayılmaz. Burada yalnızca <code>socket.io</code> ile bağlanan istemciler görünür.</div>
+          <button class="btn-mini" onclick="selfTestSocket()" id="selftest-btn" title="Yerel sunucuya gerçek bir socket bağlantısı açar">🔌 Kendimi test et</button>
+          <div class="conn-hint" id="selftest-result" style="margin-top:6px;"></div>
         </div>
+      </div>
+
+      <!-- Sağlık -->
+      <div class="sidebar-section">
+        <div class="section-label">Sağlık</div>
+        <div id="health-box" class="health-box">—</div>
+      </div>
+
+      <!-- Bugün -->
+      <div class="sidebar-section">
+        <div class="section-label">Bugün (oturum)</div>
+        <div id="mini-stats" class="mini-stats">—</div>
+      </div>
+
+      <!-- Hızlı İşlemler -->
+      <div class="sidebar-section">
+        <div class="section-label">Hızlı İşlemler</div>
+        <div class="quick-actions">
+          <button class="btn-mini" onclick="serverAction('clear-cache')" title="Doğrulanmış resim boyutu önbelleğini boşalt">🧹 Önbellek</button>
+          <button class="btn-mini" onclick="serverAction('pool-warm')" title="Headless tarayıcıyı hazırda beklet">🔥 Tarayıcı aç</button>
+          <button class="btn-mini" onclick="serverAction('pool-close')" title="Boştaki tarayıcıyı kapat (RAM)">💤 Tarayıcı kapat</button>
+          <button class="btn-mini" onclick="serverAction('open-logs')" title="Log klasörünü aç">📁 Loglar</button>
+          <button class="btn-mini" onclick="openStatsDetail()" title="Detaylı sunucu sayfası">📊 Detay</button>
+        </div>
+        <div class="conn-hint" id="action-result" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- Son Siteler -->
+      <div class="sidebar-section">
+        <div class="section-label">Son Siteler</div>
+        <div id="recent-sites" class="recent-sites">
+          <div class="conn-hint">Henüz proxy isteği yok</div>
+        </div>
+      </div>
+
+      <!-- API Yardımı -->
+      <div class="sidebar-section">
+        <div class="section-label">API Yardımı</div>
+        <details class="api-help">
+          <summary>Socket örnekleri</summary>
+          <div class="api-snippet">
+            <div class="api-snippet-title">Bağlan + veri gönder <button class="btn-mini" onclick="copySnippet('s1')">📋</button></div>
+            <pre id="s1">const socket = io('http://localhost:34561');
+socket.emit('webden-veri', { url: location.href, mesaj: 'merhaba' });
+socket.on('electron-cevap', (d) =&gt; console.log(d));</pre>
+          </div>
+          <div class="api-snippet">
+            <div class="api-snippet-title">Resim yükleme <button class="btn-mini" onclick="copySnippet('s2')">📋</button></div>
+            <pre id="s2">socket.emit('upload-images', { images: [{ name, type, data }] });
+socket.on('upload-response', (r) =&gt; console.log(r));</pre>
+          </div>
+          <div class="api-snippet">
+            <div class="api-snippet-title">Limitler</div>
+            <pre>/proxy 60/dk · /proxy-image 300/dk · /verify-images 30/dk · /download-zip 10/dk</pre>
+          </div>
+        </details>
       </div>
 
       <!-- Web'e Mesaj Gönder -->
@@ -71,12 +133,32 @@
       <div class="panel-header">
         <span class="panel-title">Veri Akışı</span>
         <div style="display:flex; gap:10px; align-items:center;">
+          <span class="counter-badge" id="http-counter" title="HTTP olayları (proxy/verify/zip)">0 olay</span>
           <span class="counter-badge" id="total-counter">0 paket</span>
           <button class="clear-btn" onclick="temizle()">Temizle</button>
         </div>
       </div>
 
       <div class="data-stream" id="data-stream">
+        <div class="quickstart" id="quickstart">
+          <div class="quickstart-icon">🚀</div>
+          <div style="flex:1;">
+            <h3>Hoş geldin — 3 adımda başla</h3>
+            <p>Bu panel iki yoldan beslenir: <b>HTTP</b> (site önizleme, resim doğrulama) ve <b>socket</b> (web sitesinden anlık veri). İkisini de buradan test edebilirsin.</p>
+            <ol>
+              <li><b>Site yükle:</b> panelden (WebImageDialog) bir URL aç → istekler aşağıda belirir.</li>
+              <li><b>Socket testi:</b> “Kendimi test et” ile gerçek bağlantı aç.</li>
+              <li><b>Detay:</b> 📊 butonuyla sayaçların ne anlama geldiğini gör.</li>
+            </ol>
+            <div class="quickstart-row">
+              <button class="btn-mini" onclick="selfTestSocket()">🔌 Kendimi test et</button>
+              <button class="btn-mini" onclick="quickHealth()">💚 Health testi</button>
+              <button class="btn-mini" onclick="openStatsDetail()">📊 Detaylar</button>
+              <button class="btn-mini" onclick="dismissQuickstart()">Kapat</button>
+            </div>
+            <div class="conn-hint" id="quickstart-result" style="text-align:left; margin-top:6px;"></div>
+          </div>
+        </div>
         <div class="empty-state" id="empty-state">
           <div class="empty-icon">⚡</div>
           <div class="empty-text">Veri bekleniyor...</div>
@@ -87,6 +169,32 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Sunucu Detay Modalı -->
+  <div class="stats-overlay" id="stats-overlay" style="display:none;">
+    <div class="stats-modal">
+      <div class="stats-modal-header">
+        <div>
+          <div class="stats-modal-title">📊 Sunucu Detayları</div>
+          <div class="stats-modal-sub" id="stats-modal-sub">—</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn-mini" onclick="refreshStatsDetail(true)" title="Şimdi yenile">↻</button>
+          <button class="btn-mini" onclick="copyStatsJson()" title="Ham JSON'u kopyala">📋</button>
+          <button class="btn-mini close" onclick="closeStatsDetail()" title="Kapat">✕</button>
+        </div>
+      </div>
+      <div class="stats-tabs" id="stats-tabs">
+        <button class="stats-tab active" data-tab="genel" onclick="switchStatsTab('genel')">Genel</button>
+        <button class="stats-tab" data-tab="istek" onclick="switchStatsTab('istek')">İstekler</button>
+        <button class="stats-tab" data-tab="hata" onclick="switchStatsTab('hata')">Hatalar</button>
+        <button class="stats-tab" data-tab="havuz" onclick="switchStatsTab('havuz')">Önbellek & Havuz</button>
+        <button class="stats-tab" data-tab="test" onclick="switchStatsTab('test')">Test</button>
+      </div>
+      <div class="stats-body" id="stats-body"><!-- JS doldurur --></div>
+      <div class="stats-footer" id="stats-footer">5 sn'de bir otomatik yenilenir</div>
+    </div>
   </div>
 
   <script src="assets/js/main.js"></script>

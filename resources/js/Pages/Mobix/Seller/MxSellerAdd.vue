@@ -11,8 +11,8 @@
     import Card from 'primevue/card';
     import Divider from 'primevue/divider';
     import Checkbox from 'primevue/checkbox';
-    import Select from 'primevue/select';
     import InputText from 'primevue/inputtext';
+    import Select from 'primevue/select';
     import Textarea from 'primevue/textarea';
     import InputGroup from 'primevue/inputgroup';
     import InputGroupAddon from 'primevue/inputgroupaddon';

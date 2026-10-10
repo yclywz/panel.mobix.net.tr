@@ -6,11 +6,15 @@
   "author": "Yücel Yavuz",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win --x64"
+    "start:linux": "electron . --no-sandbox",
+    "test": "node --test test/*.test.js",
+    "build": "electron-builder --win --linux --x64",
+    "build:win": "electron-builder --win --x64",
+    "build:linux": "electron-builder --linux --x64"
   },
   "dependencies": {
     "alpinejs": "^3.13.5",
-    "archiver": "^8.0.0",
+    "archiver": "7.0.1",
     "axios": "^1.6.7",
     "electron-log": "^5.4.3",
     "electron-updater": "^6.8.3",
@@ -45,6 +49,31 @@
       ],
       "icon": "mx.ico"
     },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "mx.png",
+      "category": "Utility",
+      "maintainer": "Mobixsys",
+      "description": "Mobix Client - Electron + Socket.IO App",
+      "desktop": {
+        "Name": "Mobix Client",
+        "Comment": "Mobix Client",
+        "MimeType": "x-scheme-handler/mobixsys"
+      }
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -74,19 +103,8 @@
       "node_modules/**",
       "js/**",
       "src/**",
-      "mx.ico"
-    ],
-    "extraMetadata": {
-      "main": "main.js"
-    },
-    "extraResources": [
-      {
-        "from": "js/",
-        "to": "js/",
-        "filter": [
-          "**/*"
-        ]
-      }
+      "mx.ico",
+      "mx.png"
     ]
   }
 }
