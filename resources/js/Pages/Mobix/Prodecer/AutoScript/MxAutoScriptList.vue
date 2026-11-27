@@ -6,12 +6,14 @@ import axios from "axios";
 import Toolbar from "primevue/toolbar";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
+import Dialog from "primevue/dialog";
 import Paginator from "primevue/paginator";
 import { useAutoScript, rowToScript } from "./composables/useAutoScript.js";
 
 defineOptions({ layout: AdminLayout });
 
-const { scripts, scriptPage, load, apiRemoveScript } = useAutoScript();
+const { scripts, scriptPage, load, apiRemoveScript, apiSaveScript } =
+    useAutoScript();
 
 const producers = ref([]);
 const expanded = ref(null); // prodecer_id | "null" | null(kapalı)
@@ -75,6 +77,35 @@ const delScript = async (s, after) => {
     await apiRemoveScript(s.db_id);
     await after();
     loadProducers();
+};
+
+// Klonla: aynı seçiciler, yeni ad + yeni başlangıç adresi
+const cloneOpen = ref(false);
+const cloneSrc = ref(null);
+const cloneName = ref("");
+const cloneUrl = ref("");
+const openClone = (s) => {
+    cloneSrc.value = s;
+    cloneName.value = `${s.name || "Script"} (kopya)`;
+    cloneUrl.value = s.source_url || "";
+    cloneOpen.value = true;
+};
+const doClone = async () => {
+    if (!cloneSrc.value || !cloneName.value.trim() || !cloneUrl.value.trim())
+        return;
+    const saved = await apiSaveScript({
+        ...cloneSrc.value,
+        db_id: null,
+        name: cloneName.value.trim(),
+        source_url: cloneUrl.value.trim(),
+        last_run_at: null,
+        last_result: null,
+    });
+    cloneOpen.value = false;
+    await loadProducers();
+    const pid = saved.prodecer_id ?? "null";
+    expanded.value = pid;
+    await loadGroup(saved.prodecer_id, 1);
 };
 
 const fmtDate = (v) => (v ? new Date(v).toLocaleString("tr-TR") : "");
@@ -233,6 +264,14 @@ const fmtDate = (v) => (v ? new Date(v).toLocaleString("tr-TR") : "");
                                     </div>
                                 </div>
                                 <Button
+                                    icon="pi pi-copy"
+                                    severity="secondary"
+                                    size="small"
+                                    text
+                                    title="Klonla (aynı seçicilerle yeni adres)"
+                                    @click.stop="openClone(s)"
+                                />
+                                <Button
                                     icon="pi pi-trash"
                                     severity="danger"
                                     size="small"
@@ -268,5 +307,44 @@ const fmtDate = (v) => (v ? new Date(v).toLocaleString("tr-TR") : "");
                 </div>
             </template>
         </div>
+
+        <Dialog
+            v-model:visible="cloneOpen"
+            header="Scripti Klonla"
+            modal
+            :style="{ width: '32rem' }"
+        >
+            <div class="flex flex-col gap-3">
+                <div class="text-xs text-slate-500">
+                    Seçiciler ve kategori eşleşmeleri aynen kopyalanır, tarama
+                    geçmişi taşınmaz.
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500"
+                        >Yeni ad</label
+                    >
+                    <InputText v-model="cloneName" class="w-full" />
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500"
+                        >Başlangıç URL (yeni sayfa)</label
+                    >
+                    <InputText
+                        v-model="cloneUrl"
+                        class="w-full font-mono text-xs"
+                    />
+                </div>
+            </div>
+            <template #footer>
+                <Button label="Vazgeç" text @click="cloneOpen = false" />
+                <Button
+                    icon="pi pi-copy"
+                    label="Klonla"
+                    severity="success"
+                    :disabled="!cloneName.trim() || !cloneUrl.trim()"
+                    @click="doClone"
+                />
+            </template>
+        </Dialog>
     </div>
 </template>

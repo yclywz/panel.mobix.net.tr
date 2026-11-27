@@ -26,7 +26,7 @@ class MobixCategory extends Model
         'json' => 'array'
     ];
 
-    // Relation
+    // Relationax
     public function children(): HasMany
     {
         return $this->hasMany(MobixCategory::class, 'category_id', 'id')->orderBy('sort','asc');

@@ -10,6 +10,7 @@ import {
     slugifyTR,
     fetchDocSmart,
     verifyWidths,
+    dedupeImages,
     proxyCandidates,
     queryText,
     queryImages,
@@ -233,17 +234,25 @@ const collectDetails = async (list, onOne) => {
             const minW = s.minImageWidth || 1000;
             if (images.length && minW > 0) {
                 try {
-                    const ok = await verifyWidths(
+                    const verified = await verifyWidths(
                         lastBase.value || proxyBase(),
                         images,
                         minW,
                     );
+                    const ok = new Set(verified.map((v) => v.src));
                     const before = images.length;
-                    images = images.filter((u) => ok.includes(u));
+                    images = images.filter((u) => ok.has(u));
                     if (images.length < before)
                         log(
                             `▪ ${before - images.length} dar resim elendi (<${minW}px): ${name || item.url}`,
                         );
+                    // Aynı karenin kopyaları: en geniş hali tutulur
+                    const deduped = dedupeImages(verified);
+                    if (deduped.length < images.length)
+                        log(
+                            `▪ ${images.length - deduped.length} kopya resim elendi (aynı karenin farklı boyutu)`,
+                        );
+                    images = deduped;
                 } catch (e) {
                     log(
                         `⚠ genişlik eleği çalışmadı, resimler aynen alındı: ${e.message}`,

@@ -9,6 +9,7 @@ use App\Http\Controllers\Mobix\MxCategoryController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\LookUpController;
 use App\Http\Controllers\DatabaseTransferController;
+use App\Http\Controllers\Server\OctaneController;
 
 Route::get('/', [DashboardController::class, 'index']);
 
@@ -91,6 +92,9 @@ Route::post('db-transfer/databases', [DatabaseTransferController::class, 'getDat
 Route::post('db-transfer/tables', [DatabaseTransferController::class, 'getTables']);
 Route::post('db-transfer/transfer', [DatabaseTransferController::class, 'transferTable']);
 
+Route::get('/server/octane', [OctaneController::class, 'index']);
+Route::get('/server/octane/hardware', [OctaneController::class, 'hardware']);
+
 Route::get('/test-batch-status', function () {
     return [
         'bound' => app()->bound(\Illuminate\Bus\BatchRepository::class),
@@ -102,4 +106,3 @@ Route::get('/test-batch-status', function () {
 Route::get('/{any}', function () {
     return Inertia::render('404');
 })->where('any', '^(?!build|storage|images|css|js|fonts).*$');
-

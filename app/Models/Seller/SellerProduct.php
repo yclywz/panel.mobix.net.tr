@@ -10,7 +10,14 @@ class SellerProduct extends Model
     protected $connection = 'mysql';
     protected $table = 'seller_product';
     protected $fillable = [
-
+        'tenant_id',
+        'mx_id',
+        'prodecer_id',
+        'category_id',
+        'category_sub_id
+        'name',
+        'search_key',
+        ''
     ];
 
     public function config()

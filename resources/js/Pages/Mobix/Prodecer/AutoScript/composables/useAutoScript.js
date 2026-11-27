@@ -268,25 +268,56 @@ export function absolutize(base, href) {
 }
 
 const IMG_EXT = /\.(jpg|jpeg|png|gif|webp|avif)(\?[^"'`\s]*)?$/i;
+// Tembel-yükleme hayaletleri (gerçek resim data-*'tadır)
+const PLACEHOLDER_RE =
+    /(lazy|blank|placeholder|spacer|pixel|transparent|1x1|gif;base64)/i;
+const VIDEO_RE = /(youtube\.com|youtu\.be|vimeo\.com|\.mp4|\.webm)/i;
 
 export function pickImgSrc(el) {
-    const cands = [
-        el.getAttribute?.("src"),
-        el.getAttribute?.("data-src"),
-        el.getAttribute?.("data-lazy"),
-        el.getAttribute?.("data-original"),
-        el.getAttribute?.("data-image"),
-    ];
-    const ss =
-        el.getAttribute?.("srcset") || el.getAttribute?.("data-srcset") || "";
-    if (ss) {
+    const attr = (n) => el.getAttribute?.(n);
+    const fromSrcset = () => {
+        const ss = attr("srcset") || attr("data-srcset") || "";
         const first = ss.split(",")[0]?.trim().split(/\s+/)[0];
-        if (first) cands.unshift(first);
-    }
+        return first || "";
+    };
+    // data-* önce (gerçek resim), src en son (çoğu zaman hayalet)
+    const cands = [
+        attr("data-src"),
+        attr("data-lazy"),
+        attr("data-original"),
+        attr("data-lazy-src"),
+        attr("data-image"),
+        fromSrcset(),
+        attr("src"),
+    ];
     for (const c of cands) {
-        if (c && c.length > 4 && !c.startsWith("data:")) return c;
+        if (!c || c.length < 5 || c.startsWith("data:")) continue;
+        if (PLACEHOLDER_RE.test(c)) continue;
+        return c;
     }
     return "";
+}
+
+// Video afişlerini ürün resmi sayma (youtube/vimeo afişi)
+export function anchorIsVideo(a) {
+    const href = a?.getAttribute?.("href") || "";
+    return VIDEO_RE.test(href);
+}
+
+// Aynı karenin farklı boyutları (_w1500, -500x500, _thumb, _op...) -> tek anahtar
+const RESIZE_RE =
+    /(_w\d+|_h\d+|-\d+x\d+|_thumb|_small|_medium|_large|_op)+(?=\.[a-z]+(\?|$))/i;
+export function normalizeImgUrl(u) {
+    try {
+        const url = new URL(u);
+        url.pathname = url.pathname.replace(RESIZE_RE, "");
+        url.search = "";
+        return url.href;
+    } catch (_) {
+        return String(u || "")
+            .split("?")[0]
+            .replace(RESIZE_RE, "");
+    }
 }
 
 // Aday proxy listesi: 1) kutuda kayıtlı 2) sunucu varsayılanı 3) gömülü
@@ -335,6 +366,7 @@ async function fetchDocOnce(base, targetUrl, dynamic, timeoutMs) {
 }
 
 // Proxy'nin hazır genişlik eleği: dar resimleri listeden çıkarır
+// Dönüş: [{src, width, height}] (aynı karesi büyük olanı tutmak için)
 export async function verifyWidths(base, urls, minWidth) {
     if (!urls.length) return [];
     const token = proxyTokenFor(base);
@@ -355,10 +387,26 @@ export async function verifyWidths(base, urls, minWidth) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-        return (data.success || []).map((x) => x.src);
+        return (data.success || []).map((x) => ({
+            src: x.src,
+            width: x.width || 0,
+            height: x.height || 0,
+        }));
     } finally {
         clearTimeout(t);
     }
+}
+
+// Aynı karenin kopyalarını ele: normalize anahtarla grupla, en genişi tut
+export function dedupeImages(verified) {
+    const best = new Map();
+    for (const v of verified || []) {
+        if (!v?.src) continue;
+        const k = normalizeImgUrl(v.src);
+        const cur = best.get(k);
+        if (!cur || (v.width || 0) > (cur.width || 0)) best.set(k, v);
+    }
+    return [...best.values()].map((v) => v.src);
 }
 
 // Akıllı yükleme: kayıtlı proxy ölü ise sıradakine düş
@@ -499,17 +547,24 @@ export function queryImages(doc, selector, pageUrl) {
     } catch (_) {
         return out;
     }
+    const pushImg = (img) => {
+        try {
+            if (anchorIsVideo(img.closest?.("a"))) return;
+        } catch (_) {}
+        const raw = pickImgSrc(img);
+        if (!raw) return;
+        const abs = absolutize(pageUrl, raw);
+        if (!seen.has(abs) && !abs.includes("/proxy?")) {
+            seen.add(abs);
+            out.push(abs);
+        }
+    };
     nodes.forEach((n) => {
         const tag = (n.tagName || "").toUpperCase();
         if (tag === "IMG") {
-            const raw = pickImgSrc(n);
-            if (!raw) return;
-            const abs = absolutize(pageUrl, raw);
-            if (!seen.has(abs) && !abs.includes("/proxy?")) {
-                seen.add(abs);
-                out.push(abs);
-            }
+            pushImg(n);
         } else if (tag === "A") {
+            if (anchorIsVideo(n)) return;
             const href = n.getAttribute("href");
             if (href && IMG_EXT.test(href)) {
                 const abs = absolutize(pageUrl, href);
@@ -518,26 +573,10 @@ export function queryImages(doc, selector, pageUrl) {
                     out.push(abs);
                 }
             }
-            n.querySelectorAll?.("img").forEach((img) => {
-                const raw = pickImgSrc(img);
-                if (!raw) return;
-                const abs = absolutize(pageUrl, raw);
-                if (!seen.has(abs) && !abs.includes("/proxy?")) {
-                    seen.add(abs);
-                    out.push(abs);
-                }
-            });
+            n.querySelectorAll?.("img").forEach(pushImg);
         } else {
             // kapsayıcı seçildiyse içindeki tüm img'ler
-            n.querySelectorAll?.("img").forEach((img) => {
-                const raw = pickImgSrc(img);
-                if (!raw) return;
-                const abs = absolutize(pageUrl, raw);
-                if (!seen.has(abs) && !abs.includes("/proxy?")) {
-                    seen.add(abs);
-                    out.push(abs);
-                }
-            });
+            n.querySelectorAll?.("img").forEach(pushImg);
         }
     });
     return out;

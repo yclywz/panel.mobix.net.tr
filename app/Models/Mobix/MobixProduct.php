@@ -46,12 +46,17 @@ class MobixProduct extends Model
     public function prodecer(){
         return $this->hasOne(MobixProdecer::class,'id','prodecer_id');
     }
-    public function image(){
-        return $this->hasMany(MobixProductImage::class,'product_id','id')->orderBy('sort','asc')->limit(2);
+    public function image() {
+        return $this->hasMany(MobixProductImage::class, 'product_id', 'id')
+            ->orderBy('sort')->orderBy('id')
+            ->limit(2);
     }
 
-
-
+// Detayda: tüm resimler
+    public function images() {
+        return $this->hasMany(MobixProductImage::class, 'product_id', 'id')
+            ->orderBy('sort')->orderBy('id');
+    }
 
 
     public function category()

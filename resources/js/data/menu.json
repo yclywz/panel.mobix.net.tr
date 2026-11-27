@@ -321,6 +321,11 @@
         "label": "Jobs (Görevler)",
         "icon": "fa-light fa-gear-code",
         "route": "/server/jobs"
+      },
+      {
+        "label": "Octane",
+        "icon": "fa-light fa-gear-code",
+        "route": "/server/octane"
       }
     ]
   },
