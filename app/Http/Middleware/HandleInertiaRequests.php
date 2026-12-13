@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Support\MobixPermissionCatalog;
+use App\Support\MobixPermissionCache;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -35,12 +37,29 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $role = app(MobixPermissionCache::class)->role(
+            $user?->permission_id ? (int) $user->permission_id : null
+        );
+        $catalog = app(MobixPermissionCatalog::class)->all();
+        $permissions = $role['permissions'] ?? [];
+
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => fn() => $request->user()
-                    ? $request->user()->only('id', 'name', 'email')
-                    : null,
+                'id' => $user?->id,
+                'name' => $user?->name,
+                'email' => $user?->email,
+                'user' => $user ? $user->only('id', 'name', 'email', 'username') : null,
+                'permissions' => $permissions,
+                'permission' => $role ? [
+                    'id' => $role['id'],
+                    'name' => $role['name'],
+                    'slug' => $role['slug'],
+                ] : null,
+                'catalog' => $catalog,
             ],
+            'domain' => $request->getHost(),
+            'socket' => config('services.mobix_socket'),
             'flash' => [
                 'success' => fn() => $request->session()->get('success'),
                 'error'   => fn() => $request->session()->get('error'),

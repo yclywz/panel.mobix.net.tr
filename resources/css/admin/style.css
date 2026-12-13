@@ -1,0 +1,207 @@
+/* ─── Cross-platform Typography & Sharp Rendering (Linux & Windows) ─── */
+html {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: var(--font-sans);
+    color: #1e293b; /* slate-800 */
+    letter-spacing: -0.01em;
+}
+
+/* Panel main content base typography */
+main {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #334155; /* slate-700 */
+}
+
+/* Headings base typography */
+h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.018em;
+}
+
+/* Form controls & PrimeVue component font consistency */
+.p-component,
+input,
+select,
+textarea,
+button {
+    font-family: var(--font-sans);
+    letter-spacing: -0.008em;
+}
+
+/* Form fields & PrimeVue components default font size */
+.p-inputtext,
+.p-select,
+.p-select .p-select-label,
+.p-dropdown,
+.p-dropdown .p-dropdown-label,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+    font-size: 13px !important;
+}
+
+/* Designer Panel & Small Controls */
+.designer-panel .p-select,
+.designer-panel .p-select-label,
+.designer-panel .p-inputtext,
+.designer-panel .p-inputnumber input,
+.designer-panel input,
+.designer-panel select,
+.p-select-overlay .p-select-option,
+.p-select-overlay .p-select-list {
+    font-size: 12px !important;
+}
+
+.designer-panel .p-select {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    border-radius: 0.5rem !important;
+    padding: 0 !important;
+    background-color: #ffffff !important;
+    box-sizing: border-box !important;
+}
+
+.designer-panel .p-select .p-select-label {
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 0.65rem !important;
+    font-size: 12px !important;
+    line-height: normal !important;
+    height: 100% !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+    width: 1% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    color: #1e293b !important;
+}
+
+.designer-panel .p-select .p-select-label.p-placeholder {
+    color: #94a3b8 !important;
+}
+
+.designer-panel .p-select .p-select-clear-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 11px !important;
+    color: #94a3b8 !important;
+    margin-right: 0.25rem !important;
+    height: 100% !important;
+    cursor: pointer !important;
+}
+
+.designer-panel .p-select .p-select-dropdown {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 1.75rem !important;
+    height: 100% !important;
+    padding: 0 !important;
+    color: #64748b !important;
+}
+
+.designer-panel .p-inputtext,
+.designer-panel .p-inputnumber input {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+    border-radius: 0.5rem !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Better scrollbars for clean UI across OS */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.product-wrapper {
+    position: relative;
+    overflow: hidden;
+    z-index: 20;
+    aspect-ratio: 20/13;
+}
+
+.product-wrapper img {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: opacity 0.5s ease, transform 2s cubic-bezier(0, 0, 0.44, 1.18)
+}
+
+/* Screen Size Helper */
+.screen-size-helper {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    left: auto;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background-color: rgba(15, 23, 42, 0.85); /* slate-900 */
+    backdrop-filter: blur(8px);
+    color: white;
+    border-radius: 9999px; /* full rounded */
+    font-size: 0.75rem; /* xs */
+    font-weight: 700;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    pointer-events: none; /* so it doesn't block clicks */
+}
+
+.screen-size-helper .breakpoint-label {
+    color: #38bdf8; /* sky-400 */
+    letter-spacing: 0.05em;
+}
+
+.screen-size-helper .px-width {
+    color: #94a3b8; /* slate-400 */
+    font-family: monospace;
+}
+
+input[data-pc-name="inputtext"]::placeholder {
+    color: #9ca3af;
+    font-size: 0.75rem;
+    opacity: 1; /* Firefox'ta opacity default farklı olabiliyor, garantiye almak için */
+}
+
+/* Farklı tarayıcı prefix'leri için (bazı build setup'larda gerekebilir) */
+input[data-pc-name="inputtext"]::-webkit-input-placeholder {
+    color: #9ca3af;
+}
+
+input[data-pc-name="inputtext"]:-ms-input-placeholder {
+    color: #9ca3af;
+}
+
+:root {
+    --p-navigation-item-padding: 1rem 1.25rem;
+}

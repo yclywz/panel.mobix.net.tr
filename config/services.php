@@ -2,6 +2,11 @@
 
 return [
 
+    'mobix_socket' => [
+        'url' => env('MOBIX_SOCKET_URL'),
+        'token' => env('MOBIX_SOCKET_TOKEN'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

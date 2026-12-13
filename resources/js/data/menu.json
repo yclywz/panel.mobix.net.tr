@@ -11,19 +11,165 @@
       {
         "label": "İstatistikler",
         "icon": "pi pi-chart-pie",
-        "route": "/"
+        "route": "/",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.istatistikler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle",
+            "operations": [
+              "GET:"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Site İstatistikleri",
         "icon": "pi pi-chart-bar",
-        "route": "/dashboard/site"
+        "route": "/dashboard/site",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.site-istatistikleri",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Mobix",
         "icon": "pi pi-mobile",
-        "route": "/dashboard/mobix"
+        "route": "/dashboard/mobix",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.mobix",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "apps",
@@ -37,42 +183,541 @@
       {
         "label": "Ürünler",
         "icon": "fa-light fa-couch",
-        "route": "/mobix/product"
+        "route": "/mobix/product",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.urunler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Ürünleri Listele ve arama işlemleri",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:get-images-list",
+              "POST:get-seller-list",
+              "POST:get-color-search",
+              "POST:web-image-search"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ürün ekle",
+            "operations": [
+              "GET:add",
+              "POST:set-insert"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "view",
+            "label": "Ürün detayını görüntüle",
+            "operations": [
+              "GET:detail/*",
+              "GET:upload/*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Özel Ürünler",
         "icon": "fa-light fa-eye",
-        "route": "/mobix/special-product"
+        "route": "/mobix/special-product",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.ozel-urunler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Silinen Ürünler",
         "icon": "fa-light fa-trash",
-        "route": "/mobix/delete-product"
+        "route": "/mobix/delete-product",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.silinen-urunler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Üretici",
         "icon": "fa-light fa-industry-alt",
-        "route": "/mobix/prodecer"
+        "route": "/mobix/prodecer",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.uretici",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Üreticileri ve ilişkili listeleri görüntüle",
+            "operations": [
+              "GET:",
+              "POST:list",
+              "POST:get-seller-prodecer-list",
+              "POST:get-prodecer-product-list",
+              "POST:get-prodecer-special-product-list",
+              "POST:get-prodecer-comment-list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Üretici / aktarım ekle",
+            "operations": [
+              "GET:add",
+              "GET:autoscript/add",
+              "GET:autoscript/wizard",
+              "POST:set-insert",
+              "POST:autoscript-save"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "view",
+            "label": "Üretici detaylarını görüntüle",
+            "operations": [
+              "GET:detail/*",
+              "GET:autoscript/detail/*",
+              "GET:autoscript",
+              "GET:autoscript-review",
+              "POST:autoscript-list",
+              "POST:autoscript-producers",
+              "POST:autoscript-log",
+              "POST:autoscript-logs"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Üretici ve aktarım ayarlarını düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:set-sponsor-premium-update",
+              "POST:autoscript-save",
+              "POST:autoscript-touch"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Aktarım kaydını sil",
+            "operations": [
+              "POST:autoscript-delete"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Bayi",
         "icon": "fa-light fa-store",
-        "route": "/mobix/seller"
+        "route": "/mobix/seller",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.bayi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Bayileri Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Bayi Ekle",
+            "operations": [
+              "GET:add",
+              "POST:set-insert"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "view",
+            "label": "Bayi Detayını Görüntüle",
+            "operations": [
+              "GET:detail/*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Bayi Bilgilerini Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Bayi Sil",
+            "operations": [
+              "DELETE:*",
+              "POST:delete/*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Kategori",
         "icon": "fa-light fa-list-tree",
-        "route": "/mobix/category"
+        "route": "/mobix/category",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.kategori",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Nakliye Firmaları",
         "icon": "fa-light fa-truck",
-        "route": "/mobix/transport"
+        "route": "/mobix/transport",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.nakliye-firmalari",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Sponsorlar",
         "icon": "fa-light fa-crown",
-        "route": "/mobix/sponsors"
+        "route": "/mobix/sponsors",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.sponsorlar",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "type": "header",
@@ -81,19 +726,213 @@
       {
         "label": "Eklenen Listesi",
         "icon": "fa-light fa-list",
-        "route": "/mobix/mx-assistants/added"
+        "route": "/mobix/mx-assistants/added",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.eklenen-listesi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Ürün Listesi",
         "icon": "fa-light fa-layer-group",
-        "route": "/mobix/mx-assistants/products"
+        "route": "/mobix/mx-assistants/products",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.urun-listesi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Görsel Arama",
         "icon": "fa-light fa-image",
-        "route": "/mobix/mx-assistants/visual-search"
+        "route": "/mobix/mx-assistants/visual-search",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "apps.gorsel-arama",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "finance",
@@ -107,14 +946,144 @@
       {
         "label": "Müşteri",
         "icon": "fa-light fa-user",
-        "route": "/finance/customer"
+        "route": "/finance/customer",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "finance.musteri",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Fatura",
         "icon": "fa-light fa-file-invoice",
-        "route": "/finance/invoice"
+        "route": "/finance/invoice",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "finance.fatura",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "service",
@@ -128,9 +1097,75 @@
       {
         "label": "Mx Nova (Bayi)",
         "icon": "fa-light fa-store",
-        "route": "/service/mx-nova"
+        "route": "/service/mx-nova",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "service.mx-nova-bayi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "divider-1",
@@ -148,24 +1183,234 @@
       {
         "label": "Bayiler",
         "icon": "pi pi-chart-pie",
-        "route": "/"
+        "route": "/",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.istatistikler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle",
+            "operations": [
+              "GET:"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Üreticiler",
         "icon": "pi pi-shopping-cart",
-        "route": "/dashboard/sales"
+        "route": "/dashboard/sales",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "mobilyabizde.ureticiler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Siparişler",
         "icon": "pi pi-chart-bar",
-        "route": "/dashboard/site"
+        "route": "/dashboard/site",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.site-istatistikleri",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "İstatistikleri",
         "icon": "pi pi-mobile",
-        "route": "/dashboard/mobix"
+        "route": "/dashboard/mobix",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "dashboard.mobix",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "divider-1",
@@ -183,24 +1428,282 @@
       {
         "label": "Bekleyen",
         "icon": "fa-light fa-circle-exclamation",
-        "route": "/support/1"
+        "route": "/support/1",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "support.bekleyen",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "İşlemdeki",
         "icon": "fa-light fa-spinner-scale",
-        "route": "/support/2"
+        "route": "/support/2",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "support.islemdeki",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Tamamlanan",
         "icon": "fa-light fa-circle-check",
-        "route": "/support/3"
+        "route": "/support/3",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "support.tamamlanan",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "İptal",
         "icon": "fa-light fa-circle-x",
-        "route": "/support/4"
+        "route": "/support/4",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "support.iptal",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "integrations",
@@ -214,31 +1717,326 @@
       {
         "label": "İstatistik Servisi",
         "icon": "fa-regular fa-chart-pie",
-        "route": "/integrations/analytics"
+        "route": "/integrations/analytics",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "integrations.istatistik-servisi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Net GSM",
         "icon": "fa-regular fa-comment-sms",
-        "route": "/integrations/analytics"
+        "route": "/integrations/analytics",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "integrations.istatistik-servisi",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Instagram",
         "icon": "fa-brands fa-instagram",
-        "route": "/integration/instagram"
+        "route": "/integration/instagram",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "integrations.instagram",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Instagram ayarlarını görüntüle",
+            "operations": [
+              "GET:"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "profile_read",
+            "label": "Profili sorgula",
+            "operations": [
+              "POST:get-profile",
+              "POST:get-profil"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "profile_update",
+            "label": "Profil bilgilerini kaydet",
+            "operations": [
+              "POST:set-profile",
+              "POST:set-profil-insert"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Whatsapp",
         "icon": "fa-brands fa-whatsapp",
-        "route": "/integrations/sent"
+        "route": "/integrations/sent",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "integrations.whatsapp",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Toplu Mail",
         "icon": "fa-thin fa-envelope-open-text",
-        "route": "/integrations/bulk-mail"
+        "route": "/integrations/bulk-mail",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "integrations.toplu-mail",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
-
   {
     "id": "divider-1",
     "type": "divider"
@@ -255,19 +2053,213 @@
       {
         "label": "Kasam",
         "icon": "fa-thin fa-fingerprint",
-        "route": "/2fauth"
+        "route": "/2fauth",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "kodkasasi.kasam",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Paylaşılanlar",
         "icon": "fa-thin fa-rectangle-history-circle-user",
-        "route": "/2fauth/share"
+        "route": "/2fauth/share",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "kodkasasi.paylasilanlar",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Paylaştıklarım",
         "icon": "fa-thin fa-share-nodes",
-        "route": "/2fauth/shared"
+        "route": "/2fauth/shared",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "kodkasasi.paylastiklarim",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "divider-1",
@@ -285,49 +2277,627 @@
       {
         "label": "Durumu",
         "icon": "fa-light fa-desktop",
-        "route": "/server/dashboard"
+        "route": "/server/dashboard",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.durumu",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Hosting",
         "icon": "fa-light fa-hard-drive",
-        "route": "/server/domain"
+        "route": "/server/domain",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.hosting",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "SSL",
         "icon": "fa-regular fa-file-certificate",
-        "route": "/server/ssl"
+        "route": "/server/ssl",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.ssl",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Domain",
         "icon": "fa-light fa-globe",
-        "route": "/server/domain"
+        "route": "/server/domain",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.hosting",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "DNS",
         "icon": "fa-light fa-globe-pointer",
-        "route": "/server/dns"
+        "route": "/server/dns",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.dns",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Database",
         "icon": "fa-light fa-database",
-        "route": "/server/dns"
+        "route": "/server/dns",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.dns",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Redis",
         "icon": "fa-light fa-credit-card-front",
-        "route": "/server/dns"
+        "route": "/server/dns",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.dns",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Jobs (Görevler)",
         "icon": "fa-light fa-gear-code",
-        "route": "/server/jobs"
+        "route": "/server/jobs",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.jobs-gorevler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Octane",
         "icon": "fa-light fa-gear-code",
-        "route": "/server/octane"
+        "route": "/server/octane",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "server.octane",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   },
   {
     "id": "divider-2",
@@ -345,13 +2915,179 @@
       {
         "label": "Genel",
         "icon": "pi pi-sliders-h",
-        "route": "/settings/general"
+        "route": "/settings/general",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "settings.genel",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Ekle / Oluştur",
+            "operations": [
+              "GET:add",
+              "GET:create",
+              "POST:set-insert",
+              "POST:store",
+              "POST:create",
+              "POST:add"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Görüntüle / Düzenle",
+            "operations": [
+              "GET:edit/*",
+              "POST:set-update",
+              "POST:update",
+              "POST:update/*",
+              "POST:toggle",
+              "POST:toggle/*",
+              "PUT:*",
+              "PATCH:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Sil",
+            "operations": [
+              "POST:delete",
+              "POST:delete/*",
+              "POST:destroy",
+              "POST:remove",
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       },
       {
         "label": "Kullanıcılar",
         "icon": "pi pi-users",
-        "route": "/settings/users"
+        "route": "/settings/users",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "settings.kullanicilar",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Kullanıcıları Listele",
+            "operations": [
+              "GET:",
+              "POST:get-list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Kullanıcı Ekle",
+            "operations": [
+              "POST:"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Kullanıcı Bilgisi ve Yetki Grubunu Düzenle",
+            "operations": [
+              "PUT:*",
+              "PATCH:*",
+              "POST:update/*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Kullanıcı Sil",
+            "operations": [
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "label": "Yetkiler",
+        "icon": "pi pi-lock",
+        "route": "/settings/permissions",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "settings.yetkiler",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Yetki gruplarını görüntüle",
+            "operations": [
+              "GET:"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Yetki grubu oluştur",
+            "operations": [
+              "POST:create"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "edit",
+            "label": "Yetki grubunu düzenle",
+            "operations": [
+              "POST:save"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "delete",
+            "label": "Yetki grubunu sil",
+            "operations": [
+              "DELETE:*"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
-    ]
+    ],
+    "status": true,
+    "disabled": false
   }
 ]

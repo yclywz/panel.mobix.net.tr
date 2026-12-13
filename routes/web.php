@@ -10,8 +10,31 @@ use App\Http\Controllers\AiController;
 use App\Http\Controllers\LookUpController;
 use App\Http\Controllers\DatabaseTransferController;
 use App\Http\Controllers\Server\OctaneController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Settings\MobixPermissionController;
+use App\Http\Controllers\Settings\MobixUserController;
 
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/login', [AuthController::class, 'authenticate'])->middleware('throttle:6,1')->name('login.store');
+    Route::get('/setup', [AuthController::class, 'setup'])->name('setup');
+    Route::post('/setup', [AuthController::class, 'createFirstUser'])->name('setup.store');
+});
+
+Route::middleware(['auth', \App\Http\Middleware\CheckMobixPermission::class])->group(function () {
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/', [DashboardController::class, 'index']);
+Route::get('/settings/users', [MobixUserController::class, 'index']);
+Route::post('/settings/users', [MobixUserController::class, 'store']);
+Route::put('/settings/users/{user}', [MobixUserController::class, 'update']);
+Route::delete('/settings/users/{user}', [MobixUserController::class, 'destroy']);
+Route::get('/settings/permissions', [MobixPermissionController::class, 'index']);
+Route::post('/settings/permissions/create', [MobixPermissionController::class, 'save']);
+Route::post('/settings/permissions/save', [MobixPermissionController::class, 'save']);
+Route::delete('/settings/permissions/{permission}', [MobixPermissionController::class, 'destroy']);
+Route::get('/settings/users/permissions', [MobixPermissionController::class, 'index']);
+Route::post('/settings/users/permissions/save', [MobixPermissionController::class, 'save']);
+Route::delete('/settings/users/permissions/{permission}', [MobixPermissionController::class, 'destroy']);
 
 Route::group(['prefix' => '/mobix','as' => 'mobix.'], function () {
     Route::post('mx-category-list',[MxCategoryController::class,'categoryList']);
@@ -106,3 +129,4 @@ Route::get('/test-batch-status', function () {
 Route::get('/{any}', function () {
     return Inertia::render('404');
 })->where('any', '^(?!build|storage|images|css|js|fonts).*$');
+});

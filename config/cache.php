@@ -58,6 +58,13 @@ return [
             'lock_connection' => 'default',
         ],
 
+        'mobix_permissions' => [
+            'driver' => 'redis',
+            'connection' => 'mx_redis',
+            'lock_connection' => 'default',
+            'prefix' => env('MOBIX_PERMISSION_CACHE_PREFIX', 'mobix_permissions:'),
+        ],
+
         'dynamodb' => [
             'driver' => 'dynamodb',
             'key' => env('AWS_ACCESS_KEY_ID'),
