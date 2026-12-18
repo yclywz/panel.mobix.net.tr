@@ -779,14 +779,14 @@ const fastMxAiAxios = async () => {
                     @change="colorsItemCheck(color)"
                 />
                 <label :for="`color-checkbox-${color.id}`" class="text-sm cursor-pointer select-none">
-                  {{ color.json['tr'] }}
+                  {{ color.name }}
                 </label>
               </div>
             </div>
 
             <div v-if="form.colors.length > 0" class="flex gap-3">
               <div v-for="item in form.colors" :key="item.id">
-                <Chip :label="item.json['tr']" removable @remove="colorItemRemove(item)"/>
+                <Chip :label="item.name" removable @remove="colorItemRemove(item)"/>
               </div>
             </div>
 

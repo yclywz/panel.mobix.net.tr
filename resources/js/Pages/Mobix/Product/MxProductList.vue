@@ -715,7 +715,7 @@ const clickCategorySub = (category_id,category_sub_id) => {
                     <div class="col-span-4"><img :src="product.prodecer.src" class="w-full bg-white border border-gray-200 rounded-xl p-2 group-hover/prodecer:border-orange-400"></div>
                     <div class="col-span-8">
                       <div>{{ product.prodecer?.name }}</div>
-                      <div class="text-sm text-slate-400 font-light">{{ product.prodecer?.town_name }} / {{ product.prodecer?.city_name }} / {{ product.prodecer?.country_name }}</div>
+                      <div class="text-sm text-slate-400 font-light">{{ product.prodecer?.town.name }} / {{ product.prodecer?.city.name }} / {{ product.prodecer?.country.name }}</div>
                     </div>
                   </a>
 

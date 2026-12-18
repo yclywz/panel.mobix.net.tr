@@ -63,7 +63,7 @@ class MxProductController extends Controller
             "locales" => config('app.locales'),
             "prodecer" => MxProdecerCache(),
             "category" => MxCategoryCache(),
-            "color" => MobixProductColor::orderBy('product_count', 'desc')->limit(12)->get(),
+            "color" => MobixProductColor::with('translation')->orderBy('product_count', 'desc')->limit(12)->get(),
             "imageSizes" => [
                 'width' => config('app.crop_orj_img_witdh'),
                 'height' => config('app.crop_orj_img_height'),
@@ -71,44 +71,6 @@ class MxProductController extends Controller
             "season" => date('Y')
         ]);
     }
-
-    public function test(Request $request)
-    {
-
-        $skipped = 0;
-        $page = max(1, (int)request('page', 1));
-        $perPage = 1000;
-        $offset = ($page - 1) * $perPage;
-
-        $query = SellerProduct::with([
-            'config' => fn($q) => $q->select('id', 'tenant_id')->with(['service'])
-        ]);
-
-        $total = $query->count();
-
-        $products = $query->skip($offset)->take($perPage)->get();
-
-
-        foreach ($products as $item) {
-            //if($item->config){
-            TenantSellerProduct::updateOrCreate([
-                'seller_product_id' => $item->id,
-                'product_id' => $item->mx_id,
-            ], [
-                'tenant_id' => $item->tenant_id,
-                'seller_id' => $item->config->service?->parent_id ?? null,
-            ]);
-            //}
-        }
-
-
-        echo '<a href="/mobix/product/test/' . $request->page + 1 . '">' . $request->page + 1 . '</a><br><br>';
-        echo ceil($total / 1000) . ' - ' . $total;
-
-        echo '<script> setTimeout(function (){location.href = "/mobix/product/test/' . $request->page + 1 . '" },2500); </script>';
-    }
-
-
     // POST
 
     public function getList(Request $request)
@@ -138,7 +100,11 @@ class MxProductController extends Controller
         return MobixProduct::query()
             ->select('id', 'prodecer_id', 'category_id', 'category_sub_id', 'code', 'name', 'season', 'seller_count', 'image_count')
             ->with([
-                'prodecer' => fn($q) => $q->select('id', 'country_id', 'city_id', 'town_id', 'country_name', 'city_name', 'town_name', 'name', 'folder', 'logo'),
+                'prodecer' => fn($q) => $q->select('id', 'country_id', 'city_id', 'town_id', 'name', 'folder', 'logo')->with([
+                    'country:id,name',
+                    'city:id,name',
+                    'town:id,name',
+                ]),
                 'image' => fn($q) => $q->select('id', 'product_id', 'folder', 'src', 'cdn'),
                 'category' => fn($q) => $q->select('id', 'json'),
                 'category_sub' => fn($q) => $q->select('id', 'json'),

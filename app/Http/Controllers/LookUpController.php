@@ -458,8 +458,8 @@ class LookUpController extends Controller
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "POST",
             CURLOPT_POSTFIELDS => '{
-                "from": { "address": "bildirim@mobixsys.com"},
-                "reply_to": [ { "address": "noreply@mobixsys.com", "name": "Mobix Yazılım" } ],
+                "from": { "address": "bildirim@mobix.net.tr"},
+                "reply_to": [ { "address": "noreply@mobix.net.tr", "name": "Mobix Dijital & Yazılım" } ],
                 "to": [{"email_address": {"address": "yucel@yucelyavuz.com.tr","name": "MX Dijital"}}],
                 "subject":"Test Email",
                 "htmlbody":"<div><b> Test email sent successfully. </b></div>",
@@ -484,91 +484,4 @@ class LookUpController extends Controller
         }
     }
 
-    private function getAccessToken(): string
-    {
-        /*
-         Döküman sayfası : https://www.zoho.com/developer/oauth/self-client/client-credentials-flow.html
-
-         https://api-console.zoho.eu/client/1000.JR956LQGHUS5FP8RA0UXHAI3ZDF2QC  adresinden "scope=Zeptomail.Domains.All" ile alacaz.  post code kısmını
-
-         code yerine refresh_token kullanabiliriz. daha önceden aldığımızda var.
-
-        */
-
-        return Cache::remember('zeptomail_access_token', 3500, function () {
-            $response = Http::asForm()->post('https://accounts.zoho.eu/oauth/v2/token', [
-                'grant_type' => 'authorization_code',
-                'client_id' => '1000.JR956LQGHUS5FP8RA0UXHAI3ZDF2QC',
-                'client_secret' => 'ea325184f1185c8b4d951dcd55558a840057fdf4f5',
-                'code' => '1000.803860bbada8ed72db8f0009b315db03.9fbd3181dca7dd8d1b13b896e551dfb8',
-            ]);
-
-            dd($response->json(), $response->status()); // TARAYICIDA GÖRMEK İÇİN
-        });
-    }
-
-    public function addDomain(Request $request)
-    {
-        /*
-         *  "access_token" => "1000.65005e59d3eff377c3dd71bf311ddbe1.87244d7d4ed92e8287ffb82b907403e0"
-  "refresh_token" => "1000.1bd65fbe4e8065a61afb8865c4c98d8c.9348a1aa3fa0044eb11d9f566e4afac3"
-  "scope" => "Zeptomail.Domains.ALL"
-  "api_domain" => "https://www.zohoapis.eu"
-  "token_type" => "Bearer"
-  "expires_in" => 3600
-         */
-
-        $accessToken = '1000.65005e59d3eff377c3dd71bf311ddbe1.87244d7d4ed92e8287ffb82b907403e0';//$this->getAccessToken();
-
-        $response = Http::withHeaders([
-            'Authorization' => 'Zoho-oauthtoken ' . $accessToken,
-            'Content-Type' => 'application/json',
-        ])
-            ->post('https://api.zeptomail.eu/v1.1/domains', [
-                'domain_name' => 'xmobilya.com.tr',
-                'sub_domain_prefix' => 'bounce',
-                'mailagent_keys' => [
-                    '7306e41d31020199',
-                ],
-            ]);
-
-        /*$response = Http::withHeaders([
-            'Authorization' => 'Zoho-oauthtoken ' . $accessToken,
-            'Content-Type' => 'application/json',
-        ])
-            ->get('https://api.zeptomail.eu/v1.1/domains');*/
-
-        if ($response->successful()) {
-            return response()->json($response->json());
-        }
-
-        return response()->json([
-            'error' => $response->json(),
-            'status' => $response->status(),
-        ], $response->status());
-    }
-
-    public function domainAdd()
-    {
-        $response = Http::withHeaders([
-            'Authorization' => 'Zoho-oauthtoken 1000.505b641970783bd6751f74a9de5bf413.2ab341940ca2fb8fdb84165df0a829f6', // "Zoho-oauthtoken xxxx"
-            'Content-Type' => 'application/json',
-        ])
-            ->post('https://api.zeptomail.in/v1.1/domains', [
-                'domain_name' => 'xmobilya.com.tr',
-                'sub_domain_prefix' => 'bounce',
-                'mailagent_keys' => [
-                    '7306e41d31020199',
-                ],
-            ]);
-
-        if ($response->successful()) {
-            return response()->json($response->json());
-        }
-
-        return response()->json([
-            'error' => $response->json(),
-            'status' => $response->status(),
-        ], $response->status());
-    }
 }

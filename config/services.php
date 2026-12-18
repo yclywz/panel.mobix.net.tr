@@ -19,6 +19,15 @@ return [
     |
     */
 
+    "zeptomail" => [
+        "client_id" => env('ZEPTO_CLIENT_ID'),
+        "client_secret" => env('ZEPTO_CLIENT_SECRET'),
+        "agent_key" => env('ZEPTO_AGENT_KEY'),
+        "refresh_token" => env('ZEPTO_REFRESH_TOKEN'),
+        "accounts_url" => env('ZEPTO_ACCOUNTS_URL', 'https://accounts.zoho.eu'),
+        "api_url" => env('ZEPTO_API_URL', 'https://api.zeptomail.eu/v1.1'),
+    ],
+
     'pocketbase' => [
         'url' => env('POCKETBASE_URL', 'http://127.0.0.1:8090'),
         'admin_email' => env('POCKETBASE_ADMIN_EMAIL'),

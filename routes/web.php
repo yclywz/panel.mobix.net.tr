@@ -49,6 +49,7 @@ Route::group(['prefix' => '/mobix','as' => 'mobix.'], function () {
 
 Route::group(['prefix' => '/integration','as' => 'integration.'], function () {
     require base_path('routes/service/instagram.php');
+    require base_path('routes/service/zepto.php');
 });
 
 
