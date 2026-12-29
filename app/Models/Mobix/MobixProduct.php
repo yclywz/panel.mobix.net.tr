@@ -58,7 +58,7 @@ class MobixProduct extends Model
     protected function minImageUrl($image): ?string
     {
         return $image
-            ? url('/storage/' . $image->folder . 'min-' . $image->src)
+            ? url('storage/' . $image->folder . 'min-' . $image->src)
             : null;
     }
 
