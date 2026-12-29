@@ -698,8 +698,8 @@ const confirm1 = (event) => {
                   <div class="px-3 py-2 relative">
                     <h3 class="font-bold text-slate-700 text-[0.95rem] mt-[2px] group-hover/card:text-[#20a8e1] transition-colors">
                       {{ seller.name }}</h3>
-                    <small class="text-xs text-slate-400 font-medium">{{ seller.town_name }} / {{ seller.city_name }} /
-                      {{ seller.country_name }}</small>
+                    <small class="text-xs text-slate-400 font-medium">{{ seller.town.name }} / {{ seller.city.name }} /
+                      {{ seller.country.name }}</small>
 
                     <div class="absolute top-1 right-1 z-10">
                       <Button icon="pi pi-eye" label="Detay" severity="contrast" @click="goToDetail(seller.id)" size="small" rounded/>

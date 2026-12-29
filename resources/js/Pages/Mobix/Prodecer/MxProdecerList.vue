@@ -674,8 +674,8 @@ const goToDetail = (id) => {
                   <div class="px-3 py-2 relative">
                     <h3 class="font-bold text-slate-700 text-[0.95rem] mt-[2px] group-hover/card:text-[#20a8e1] transition-colors">
                       {{ prodecer.name }}</h3>
-                    <small class="text-xs text-slate-400 font-medium">{{ prodecer.town_name }} /
-                      {{ prodecer.city_name }} / {{ prodecer.country_name }}</small>
+                    <small class="text-xs text-slate-400 font-medium">{{ prodecer.town.name }} /
+                      {{ prodecer.city.name }} / {{ prodecer.country.name }}</small>
 
                     <div class="absolute top-1 right-1 z-10">
                       <Button icon="pi pi-eye" label="Detay" severity="contrast" @click="goToDetail(prodecer.id)" size="small" rounded/>

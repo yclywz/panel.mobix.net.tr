@@ -7,6 +7,7 @@
     <meta name="base-url" content="{{ asset('/') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Admin Paneli</title>
+    <link rel="shortcut icon" href="assets/images/mx-logo.png" type="image/x-png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @inertiaHead
 </head>

@@ -1181,6 +1181,30 @@
         "label": "Destek"
       },
       {
+        "label": "Genel Bakış",
+        "icon": "fa-light fa-chart-pie",
+        "route": "/support/dashboard",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "support.dashboard",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Görüntüle / Listele",
+            "operations": [
+              "GET:",
+              "GET:dashboard",
+              "POST:get-list",
+              "POST:list"
+            ],
+            "default": true,
+            "staff_default": true,
+            "disabled": false
+          }
+        ]
+      },
+      {
         "label": "Bekleyen",
         "icon": "fa-light fa-circle-exclamation",
         "route": "/support/1",
@@ -1877,7 +1901,7 @@
       {
         "label": "Hosting",
         "icon": "fa-light fa-hard-drive",
-        "route": "/server/domain",
+        "route": "/server/hosting",
         "status": true,
         "disabled": false,
         "hidden": false,
@@ -2019,7 +2043,7 @@
         "status": true,
         "disabled": false,
         "hidden": false,
-        "permissionKey": "server.hosting",
+        "permissionKey": "server.domain",
         "actions": [
           {
             "key": "list",
@@ -2371,6 +2395,9 @@
             "label": "Görüntüle / Listele",
             "operations": [
               "GET:",
+              "GET:hardware",
+              "GET:stats",
+              "GET:*/logs",
               "POST:get-list",
               "POST:list"
             ],
@@ -2384,6 +2411,7 @@
             "operations": [
               "GET:add",
               "GET:create",
+              "POST:",
               "POST:set-insert",
               "POST:store",
               "POST:create",
@@ -2403,6 +2431,9 @@
               "POST:update/*",
               "POST:toggle",
               "POST:toggle/*",
+              "POST:*/start",
+              "POST:*/restart",
+              "POST:*/stop",
               "PUT:*",
               "PATCH:*"
             ],

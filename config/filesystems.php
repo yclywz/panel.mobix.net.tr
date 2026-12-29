@@ -47,6 +47,14 @@ return [
             'report' => false,
         ],
 
+        'support' => [
+            'driver' => 'local',
+            'root' => env('SUPPORT_STORAGE_PATH', '/www/wwwroot/panel.mobix.net.tr/storage/app/private/support'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

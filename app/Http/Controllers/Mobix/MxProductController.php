@@ -36,7 +36,12 @@ class MxProductController extends Controller
         return Inertia::render('Mobix/Product/MxProductDetail/MxProductDetail', [
             "product" => MobixProduct::
             with([
-                'prodecer' => fn($q) => $q->select('id', 'country_id', 'city_id', 'town_id', 'country_name', 'city_name', 'town_name', 'name', 'address', 'folder', 'logo'),
+                'prodecer' => fn($q) => $q->select('id', 'country_id', 'city_id', 'town_id','name', 'address', 'folder', 'logo')
+                    ->with([
+                        'country:id,name',
+                        'city:id,name',
+                        'town:id,name',
+                    ]),
                 'image' => fn($q) => $q->select('id', 'product_id', 'folder', 'src', 'cdn'),
                 'category' => fn($q) => $q->select('id', 'json'),
                 'category_sub' => fn($q) => $q->select('id', 'json'),

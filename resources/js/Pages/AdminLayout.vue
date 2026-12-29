@@ -1,10 +1,33 @@
 <script setup>
-    import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue';
+    import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, provide } from 'vue';
     import { router } from '@inertiajs/vue3';
     import { Link, usePage } from '@inertiajs/vue3';
+    import axios from 'axios';
     import Toast from 'primevue/toast';
     import { useToast } from 'primevue/usetoast';
     import menuData from '../data/menu.json';
+
+    const devNotesOpenCount = ref(0);
+    const handleDevNotesCounts = (nextCounts) => {
+        devNotesOpenCount.value = Number(nextCounts?.open || 0);
+    };
+    const handleDevNotesCountsEvent = (event) => {
+        if (event?.detail) handleDevNotesCounts(event.detail);
+    };
+    const openDevNotesPage = () => {
+        isGlobalSearchModalOpen.value = false;
+        isMenuSearchModalOpen.value = false;
+        isMobileMenuOpen.value = false;
+        router.visit('/dev-notes/manage');
+    };
+    const loadDevNotesCount = async () => {
+        try {
+            const { data } = await axios.get('/dev-notes');
+            if (data?.counts) handleDevNotesCounts(data.counts);
+        } catch {
+            // Sessiz geç
+        }
+    };
 
     import { io } from 'socket.io-client';
     let socket;
@@ -891,6 +914,11 @@
             isMenuSearchModalOpen.value = true;
             isGlobalSearchModalOpen.value = false;
         }
+        // Ctrl + J -> Merkezi Geliştirme Notları
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+            e.preventDefault();
+            openDevNotesPage();
+        }
         if (e.key === 'Escape') {
             if (isGlobalSearchModalOpen.value) isGlobalSearchModalOpen.value = false;
             if (isMenuSearchModalOpen.value) isMenuSearchModalOpen.value = false;
@@ -902,11 +930,14 @@
     onMounted(() => {
         window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('click', handleClickOutside);
+        window.addEventListener('mobix:dev-notes-counts', handleDevNotesCountsEvent);
+        loadDevNotesCount();
     });
 
     onUnmounted(() => {
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('click', handleClickOutside);
+        window.removeEventListener('mobix:dev-notes-counts', handleDevNotesCountsEvent);
     });
 </script>
 
@@ -1007,8 +1038,8 @@
                 <div class="flex items-center pt-5 pb-3 px-5 border-b border-slate-100 mb-2">
                     <img src="/assets/images/mx-logo.png" alt="MX Dijital" class="w-9 h-9 object-contain mr-3">
                     <div class="flex flex-col">
-                        <span class="text-[15px] font-bold text-slate-800 leading-tight tracking-tight">MX Bayi</span>
-                        <span class="text-[11px] text-slate-400 font-medium tracking-normal mt-0.5">Mx Dijital Medya</span>
+                        <span class="text-[15px] font-bold text-slate-800 leading-tight tracking-tight">Mobix Dijital & Yazılım</span>
+                        <span class="text-[11px] text-slate-400 font-medium tracking-normal mt-0.5">Yönetim Paneli</span>
                     </div>
                 </div>
 
@@ -1207,8 +1238,31 @@
                     </template>
                 </div>
 
-                <!-- Fixed Footer: Quick Menu Search (Ctrl + M) -->
-                <div class="p-3 border-t border-slate-100/90 bg-white/90 backdrop-blur-sm shrink-0">
+                <!-- Fixed Footer: Dev Notes & Quick Menu Search (Ctrl + M) -->
+                <div class="p-3 border-t border-slate-100/90 bg-white/90 backdrop-blur-sm shrink-0 space-y-2">
+                    <button
+                        type="button"
+                        @click="openDevNotesPage"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-violet-50/70 hover:bg-violet-50 text-violet-700 hover:text-violet-800 border border-violet-200/70 hover:border-violet-300 transition-all cursor-pointer group shadow-2xs"
+                        title="Geliştirme Notları (Ctrl + J)"
+                    >
+                        <div class="flex items-center space-x-2 min-w-0">
+                            <i class="pi pi-code text-xs text-violet-500 group-hover:scale-110 transition-transform duration-200"></i>
+                            <span class="text-xs font-semibold truncate">Geliştirme Notları</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span
+                                v-if="devNotesOpenCount > 0"
+                                class="px-1.5 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-bold leading-none"
+                            >
+                                {{ devNotesOpenCount }}
+                            </span>
+                            <kbd class="px-1.5 py-0.5 bg-white border border-violet-200/80 rounded-md text-[10px] font-mono font-bold text-violet-500 shadow-2xs transition-colors">
+                                Ctrl+J
+                            </kbd>
+                        </div>
+                    </button>
+
                     <button
                         type="button"
                         @click="isMenuSearchModalOpen = true"
@@ -1574,6 +1628,8 @@
             </div>
         </div>
         <!-- ============================================================== -->
+
+
 
     </div>
 </template>

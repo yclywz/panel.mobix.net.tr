@@ -255,7 +255,7 @@
 
             <div class="text-center order-1 md:order-2 flex-1 md:flex-none mt-2 md:mt-0">
                 <h1 class="text-xl md:text-2xl font-bold text-slate-800">{{ detail.name || 'Florenza Mobilya' }}</h1>
-                <p class="text-sm text-slate-400 mt-1">{{ detail.town_name}} / {{ detail.city_name}} / {{ detail.country_name}}</p>
+                <p class="text-sm text-slate-400 mt-1">{{ detail.town.name}} / {{ detail.city.name}} / {{ detail.country.name}}</p>
             </div>
 
             <div class="flex justify-center md:justify-end order-3 flex-1 w-full md:w-auto">
@@ -303,7 +303,7 @@
                             <div class="mb-1">
                                 <i class="fa-light fa-location-dot"></i><span class="font-bold text-sm p-2">Adres</span>
                             </div>
-                            {{ detail.address}} {{ detail.town_name}} / {{ detail.city_name}} / {{ detail.country_name}}
+                            {{ detail.address}} {{ detail.town.name}} / {{ detail.city.name}} / {{ detail.country.name}}
                         </div>
                         <div class="mb-3" v-if="detail.phone">
                             <div class="mb-1"><i class="fa-light fa-phone"></i><span class="font-bold text-sm p-2">Telefon</span>
@@ -393,7 +393,7 @@
                                 <div class="product-wrapper relative">
                                     <img v-lazy="product.min_image1"
                                          class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
-                                         :class="{ 'group-hover/card:opacity-0': product.min_image2 }">
+                                         :class="{ 'group-hover/card:opacity-0': product.min_image1 }">
                                     <img v-if="product.min_image2" v-lazy="product.min_image2"
                                          class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover/card:opacity-100 transition-opacity duration-500">
                                 </div>
@@ -402,7 +402,7 @@
                                         {{ product.name }}
                                     </h3>
                                     <small class="text-xs text-slate-400 font-medium">
-                                        {{ product.category_name }} / {{ product.category_sub_name }}
+                                        {{ product.category.name }} / {{ product.category_sub.name }}
                                     </small>
                                 </div>
                             </div>

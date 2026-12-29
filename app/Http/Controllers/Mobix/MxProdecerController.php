@@ -40,7 +40,11 @@ class MxProdecerController extends Controller
     public function detail(Request $request)
     {
         return Inertia::render('Mobix/Prodecer/MxProdecerDetail',[
-            "detail" => MobixProdecer::where('id',$request->id)->firstOrFail()
+            "detail" => MobixProdecer::with([
+                'country:id,name',
+                'city:id,name',
+                'town:id,name',
+            ])->where('id',$request->id)->firstOrFail()
         ]);
     }
 
@@ -48,7 +52,12 @@ class MxProdecerController extends Controller
     {
         $exp = explode('@', $request->orderby);
         $sql = MobixProdecer::
-        select('id', 'country_name', 'city_name', 'town_name', 'name', 'folder', 'logo', 'seller_count', 'product_count', 'special_product_count', 'map_x', 'map_y', 'is_premium', 'is_sponsor')
+        select('id', 'country_id', 'city_id', 'town_id', 'name', 'folder', 'logo', 'seller_count', 'product_count', 'special_product_count', 'map_x', 'map_y', 'is_premium', 'is_sponsor')
+            ->with([
+                'country:id,name',
+                'city:id,name',
+                'town:id,name',
+            ])
             ->when($request->search != '', fn($q) => $q->where("search_key", 'like', Str::slug($request->search) . "%"))
             ->when($request->country_id > 0, fn($q) => $q->where('country_id', $request->country_id))
             ->when($request->city_id > 0, fn($q) => $q->where('city_id', $request->city_id))
@@ -90,9 +99,6 @@ class MxProdecerController extends Controller
             'country_id' => $request->country_id,
             'city_id' => $request->city_id,
             'town_id' => $request->town_id,
-            'country_name' => $request->country_name,
-            'city_name' => $request->city_name,
-            'town_name' => $request->town_name,
             'folder' => $folder,
             'name' => $request->name,
             'search_key' => Str::slug($request->name),
@@ -204,7 +210,13 @@ class MxProdecerController extends Controller
 
     public function getProdecerProductList(Request $request)
     {
-        return MobixProduct::where('prodecer_id',$request->prodecer_id)->orderBy('id','desc')->paginate(20);
+        return MobixProduct::with([
+                'category:id,json',
+                'category_sub:id,json',
+            ])
+            ->where('prodecer_id',$request->prodecer_id)
+            ->orderBy('id','desc')
+            ->paginate(20);
     }
     public function getProdecerSpecialProductList(Request $request)
     {

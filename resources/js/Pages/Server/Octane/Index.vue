@@ -1,24 +1,568 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
 import AdminLayout from '../../AdminLayout.vue';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
+import ConfirmDialog from 'primevue/confirmdialog';
+import Dialog from 'primevue/dialog';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import Select from 'primevue/select';
+import Tag from 'primevue/tag';
+import Textarea from 'primevue/textarea';
+import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
 
 defineOptions({ layout: AdminLayout });
 
 const props = defineProps({
+    servers: { type: Array, default: () => [] },
+    summary: { type: Object, default: () => ({}) },
     hardware: { type: Object, required: true },
+    detectedProjects: { type: Array, default: () => [] },
+    currentPort: { type: Number, default: null },
 });
 
+const page = usePage();
 const toast = useToast();
-const detecting = ref(false);
+const confirm = useConfirm();
+
+const activeTab = ref('servers');
+const servers = ref(Array.isArray(props.servers) ? [...props.servers] : []);
+const summary = reactive({
+    total: 0,
+    running: 0,
+    stopped: 0,
+    degraded: 0,
+    total_workers: 0,
+    total_task_workers: 0,
+    total_rss_mb: 0,
+    total_cpu_pct: 0,
+    total_connections: 0,
+    avg_latency_ms: null,
+    ...props.summary,
+});
 const hardware = reactive({ ...props.hardware });
+const lastUpdatedAt = ref(new Date().toISOString());
+const refreshing = ref(false);
+const autoRefreshSeconds = ref(10);
+const actionLoading = reactive({});
+let pollTimer = null;
+
+// Permissions
+const permissionActions = computed(() => page.props.auth?.permissions?.['server.octane'] || {});
+const canCreate = computed(() => permissionActions.value.create === true);
+const canEdit = computed(() => permissionActions.value.edit === true);
+const canDelete = computed(() => permissionActions.value.delete === true);
+
+// Add / Edit Dialog
+const serverDialogVisible = ref(false);
+const editingServerId = ref(null);
+const savingServer = ref(false);
+const formErrors = ref({});
+const selectedDetectedProject = ref(null);
+const serverForm = reactive({
+    name: '',
+    project_path: '',
+    server: 'swoole',
+    octane_host: '127.0.0.1',
+    octane_port: 8020,
+    workers: null,
+    task_workers: null,
+    max_requests: 2000,
+    https: false,
+    watch: false,
+    status: true,
+    notes: '',
+});
+
+// Logs Dialog
+const logsDialogVisible = ref(false);
+const logsLoading = ref(false);
+const logsServer = ref(null);
+const logsLineCount = ref(120);
+const logsData = reactive({
+    path: null,
+    size_kb: null,
+    updated_at: null,
+    lines: [],
+    message: null,
+});
+
+const serverOptions = [
+    { label: 'Swoole', value: 'swoole' },
+    { label: 'RoadRunner', value: 'roadrunner' },
+    { label: 'FrankenPHP', value: 'frankenphp' },
+];
+
+const autoRefreshOptions = [
+    { label: 'Otomatik: Kapalı', value: 0 },
+    { label: 'Otomatik: 5 sn', value: 5 },
+    { label: 'Otomatik: 10 sn', value: 10 },
+    { label: 'Otomatik: 30 sn', value: 30 },
+];
+
+const logLineOptions = [
+    { label: 'Son 50 satır', value: 50 },
+    { label: 'Son 120 satır', value: 120 },
+    { label: 'Son 300 satır', value: 300 },
+];
+
+const detectedProjectOptions = computed(() =>
+    props.detectedProjects.map((project) => ({
+        ...project,
+        label: `${project.name}${project.octane_port ? ` (:${project.octane_port})` : ''}`,
+    }))
+);
+
+function getCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
+async function apiRequest(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        ...(options.headers || {}),
+    };
+
+    if (method !== 'GET' && method !== 'HEAD') {
+        headers['Content-Type'] = 'application/json';
+        const xsrf = getCookie('XSRF-TOKEN');
+        if (xsrf) {
+            headers['X-XSRF-TOKEN'] = xsrf;
+        } else {
+            const csrf = getCsrfToken();
+            if (csrf) headers['X-CSRF-TOKEN'] = csrf;
+        }
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        cache: 'no-store',
+        credentials: 'same-origin',
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const payload = contentType.includes('application/json') ? await response.json() : null;
+
+    if (!response.ok) {
+        const message = payload?.message
+            || (response.status === 419 ? 'Oturum doğrulama anahtarı (CSRF) süresi doldu. Sayfayı yenileyin.' : null)
+            || (response.status === 403 ? 'Bu işlem için yetkiniz yok (server.octane).' : null)
+            || `İstek başarısız (${response.status})`;
+        const error = new Error(message);
+        error.status = response.status;
+        error.payload = payload;
+        throw error;
+    }
+
+    return payload;
+}
+
+function recomputeSummaryFromList() {
+    let running = 0;
+    let stopped = 0;
+    let degraded = 0;
+    let totalWorkers = 0;
+    let totalTaskWorkers = 0;
+    let totalRssMb = 0;
+    let totalCpuPct = 0;
+    let totalConnections = 0;
+    const latencies = [];
+
+    for (const item of servers.value) {
+        const rt = item.runtime || {};
+        if (rt.state === 'running') running++;
+        else if (rt.state === 'degraded') degraded++;
+        else stopped++;
+
+        totalWorkers += Number(rt.worker_count || 0);
+        totalTaskWorkers += Number(rt.task_worker_count || 0);
+        totalRssMb += Number(rt.total_rss_mb || 0);
+        totalCpuPct += Number(rt.total_cpu_pct || 0);
+        totalConnections += Number(rt.active_connections || 0);
+        if (rt.http_latency_ms !== null && rt.http_latency_ms !== undefined) {
+            latencies.push(Number(rt.http_latency_ms));
+        } else if (rt.tcp_latency_ms !== null && rt.tcp_latency_ms !== undefined) {
+            latencies.push(Number(rt.tcp_latency_ms));
+        }
+    }
+
+    Object.assign(summary, {
+        total: servers.value.length,
+        running,
+        stopped,
+        degraded,
+        total_workers: totalWorkers,
+        total_task_workers: totalTaskWorkers,
+        total_rss_mb: Number(totalRssMb.toFixed(1)),
+        total_cpu_pct: Number(totalCpuPct.toFixed(1)),
+        total_connections: totalConnections,
+        avg_latency_ms: latencies.length ? Number((latencies.reduce((a, b) => a + b, 0) / latencies.length).toFixed(1)) : null,
+    });
+}
+
+function upsertServer(updated) {
+    if (!updated) return;
+    const index = servers.value.findIndex((item) => item.id === updated.id);
+    if (index === -1) {
+        servers.value.push(updated);
+    } else {
+        servers.value.splice(index, 1, updated);
+    }
+    servers.value.sort((a, b) => (a.octane_port - b.octane_port) || a.name.localeCompare(b.name));
+    recomputeSummaryFromList();
+}
+
+async function refreshStats(silent = false) {
+    if (refreshing.value) return;
+    refreshing.value = true;
+    try {
+        const result = await apiRequest('/server/octane/stats');
+        servers.value = result.servers || [];
+        Object.assign(summary, result.summary || {});
+        if (result.hardware) Object.assign(hardware, result.hardware);
+        lastUpdatedAt.value = result.updated_at || new Date().toISOString();
+    } catch (error) {
+        if (!silent) {
+            toast.add({ severity: 'error', summary: 'İstatistikler alınamadı', detail: error.message, life: 4000 });
+        }
+    } finally {
+        refreshing.value = false;
+    }
+}
+
+function restartPolling() {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+    if (autoRefreshSeconds.value > 0 && activeTab.value === 'servers') {
+        pollTimer = setInterval(() => {
+            if (!document.hidden && !serverDialogVisible.value && !logsDialogVisible.value) {
+                refreshStats(true);
+            }
+        }, autoRefreshSeconds.value * 1000);
+    }
+}
+
+watch([autoRefreshSeconds, activeTab], restartPolling);
+
+onMounted(() => {
+    restartPolling();
+});
+
+onBeforeUnmount(() => {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+});
+
+function formatMemory(mb) {
+    const val = Number(mb || 0);
+    if (val >= 1024) {
+        return `${(val / 1024).toFixed(2)} GB`;
+    }
+    return `${val.toFixed(1)} MB`;
+}
+
+function formatTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function formatDateTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    });
+}
+
+function stateLabel(state) {
+    if (state === 'running') return 'Çalışıyor';
+    if (state === 'degraded') return 'Yanıt Vermiyor';
+    return 'Durduruldu';
+}
+
+function stateSeverity(state) {
+    if (state === 'running') return 'success';
+    if (state === 'degraded') return 'warn';
+    return 'danger';
+}
+
+function actionLabel(action) {
+    if (action === 'start') return 'Başlatıldı';
+    if (action === 'restart') return 'Yeniden başlatıldı';
+    if (action === 'stop') return 'Durduruldu';
+    return action || '—';
+}
+
+function openCreateDialog() {
+    editingServerId.value = null;
+    selectedDetectedProject.value = null;
+    formErrors.value = {};
+
+    const usedPorts = new Set(servers.value.map((item) => Number(item.octane_port)));
+    let nextPort = 8018;
+    while (usedPorts.has(nextPort)) nextPort++;
+
+    Object.assign(serverForm, {
+        name: '',
+        project_path: '',
+        server: 'swoole',
+        octane_host: '127.0.0.1',
+        octane_port: nextPort,
+        workers: null,
+        task_workers: null,
+        max_requests: 2000,
+        https: false,
+        watch: false,
+        status: true,
+        notes: '',
+    });
+    serverDialogVisible.value = true;
+}
+
+function openEditDialog(item) {
+    editingServerId.value = item.id;
+    selectedDetectedProject.value = null;
+    formErrors.value = {};
+
+    Object.assign(serverForm, {
+        name: item.name || '',
+        project_path: item.project_path || '',
+        server: item.server || 'swoole',
+        octane_host: item.octane_host || '127.0.0.1',
+        octane_port: Number(item.octane_port || 8018),
+        workers: item.workers || null,
+        task_workers: item.task_workers || null,
+        max_requests: item.max_requests || null,
+        https: Boolean(item.https),
+        watch: Boolean(item.watch),
+        status: Boolean(item.status),
+        notes: item.notes || '',
+    });
+    serverDialogVisible.value = true;
+}
+
+function applyDetectedProject(project) {
+    if (!project) return;
+    if (!serverForm.name) {
+        serverForm.name = project.name.split('.')[0].replace(/^./, (c) => c.toUpperCase());
+    }
+    serverForm.project_path = project.path;
+    if (project.octane_host) serverForm.octane_host = project.octane_host;
+    if (project.octane_port) serverForm.octane_port = Number(project.octane_port);
+    if (project.server && ['swoole', 'roadrunner', 'frankenphp'].includes(project.server)) {
+        serverForm.server = project.server;
+    }
+}
+
+async function saveServer() {
+    savingServer.value = true;
+    formErrors.value = {};
+    try {
+        const isEdit = editingServerId.value !== null;
+        const url = isEdit ? `/server/octane/${editingServerId.value}` : '/server/octane';
+        const method = isEdit ? 'PUT' : 'POST';
+        const result = await apiRequest(url, {
+            method,
+            body: JSON.stringify(serverForm),
+        });
+        upsertServer(result.server);
+        serverDialogVisible.value = false;
+        toast.add({ severity: 'success', summary: isEdit ? 'Güncellendi' : 'Eklendi', detail: result.message, life: 3500 });
+    } catch (error) {
+        if (error.status === 422 && error.payload?.errors) {
+            formErrors.value = error.payload.errors;
+        }
+        toast.add({ severity: 'error', summary: 'Kaydedilemedi', detail: error.message, life: 4500 });
+    } finally {
+        savingServer.value = false;
+    }
+}
+
+function confirmDelete(item) {
+    confirm.require({
+        group: 'octane',
+        message: `${item.name} (${item.octane_host}:${item.octane_port}) kaydı mx_octane tablosundan silinecek. Çalışan sunucu durdurulmaz. Devam edilsin mi?`,
+        header: 'Sunucu Kaydını Sil',
+        icon: 'pi pi-trash',
+        rejectLabel: 'Vazgeç',
+        acceptLabel: 'Sil',
+        acceptClass: 'p-button-danger',
+        accept: async () => {
+            actionLoading[item.id] = 'delete';
+            try {
+                const result = await apiRequest(`/server/octane/${item.id}`, { method: 'DELETE' });
+                servers.value = servers.value.filter((row) => row.id !== item.id);
+                recomputeSummaryFromList();
+                toast.add({ severity: 'success', summary: 'Silindi', detail: result.message, life: 3000 });
+            } catch (error) {
+                toast.add({ severity: 'error', summary: 'Silinemedi', detail: error.message, life: 4000 });
+            } finally {
+                delete actionLoading[item.id];
+            }
+        },
+    });
+}
+
+async function startServer(item) {
+    actionLoading[item.id] = 'start';
+    try {
+        const result = await apiRequest(`/server/octane/${item.id}/start`, { method: 'POST' });
+        upsertServer(result.server);
+        toast.add({ severity: 'success', summary: 'Başlatıldı', detail: result.message, life: 4000 });
+    } catch (error) {
+        if (error.payload?.server) upsertServer(error.payload.server);
+        toast.add({ severity: 'error', summary: 'Başlatılamadı', detail: error.message, life: 5000 });
+    } finally {
+        delete actionLoading[item.id];
+    }
+}
+
+async function reloadServer(item) {
+    actionLoading[item.id] = 'reload';
+    try {
+        const result = await apiRequest(`/server/octane/${item.id}/restart`, {
+            method: 'POST',
+            body: JSON.stringify({ mode: 'reload' }),
+        });
+        upsertServer(result.server);
+        toast.add({ severity: 'success', summary: 'Yenilendi (Reload)', detail: result.message, life: 4000 });
+    } catch (error) {
+        if (error.payload?.server) upsertServer(error.payload.server);
+        toast.add({ severity: 'error', summary: 'Yenilenemedi', detail: error.message, life: 5000 });
+    } finally {
+        delete actionLoading[item.id];
+    }
+}
+
+function confirmFullRestart(item) {
+    const selfNote = item.is_current_panel
+        ? ' Bu sunucu aktif panelin kendi portudur; yeniden başlatma 1 sn sonra arka planda yapılacaktır.'
+        : '';
+    confirm.require({
+        group: 'octane',
+        message: `${item.name} (${item.octane_host}:${item.octane_port}) tamamen durdurulup yeniden başlatılacak.${selfNote} Devam edilsin mi?`,
+        header: 'Tam Yeniden Başlat (Stop + Start)',
+        icon: 'pi pi-refresh',
+        rejectLabel: 'Vazgeç',
+        acceptLabel: 'Yeniden Başlat',
+        accept: async () => {
+            actionLoading[item.id] = 'restart';
+            try {
+                const result = await apiRequest(`/server/octane/${item.id}/restart`, {
+                    method: 'POST',
+                    body: JSON.stringify({ mode: 'full' }),
+                });
+                upsertServer(result.server);
+                toast.add({ severity: 'success', summary: 'Yeniden Başlatıldı', detail: result.message, life: 4500 });
+                if (result.deferred) {
+                    setTimeout(() => refreshStats(true), 4500);
+                }
+            } catch (error) {
+                if (error.payload?.server) upsertServer(error.payload.server);
+                toast.add({ severity: 'error', summary: 'Yeniden başlatılamadı', detail: error.message, life: 5000 });
+            } finally {
+                delete actionLoading[item.id];
+            }
+        },
+    });
+}
+
+function confirmStop(item) {
+    const selfNote = item.is_current_panel
+        ? ' DİKKAT: Bu sunucu şu an kullandığınız panelin kendi portudur! Durdurursanız panel erişimi kesilecektir.'
+        : '';
+    confirm.require({
+        group: 'octane',
+        message: `${item.name} (${item.octane_host}:${item.octane_port}) durdurulacak.${selfNote} Devam edilsin mi?`,
+        header: 'Octane Sunucusunu Durdur',
+        icon: 'pi pi-power-off',
+        rejectLabel: 'Vazgeç',
+        acceptLabel: 'Durdur',
+        acceptClass: 'p-button-danger',
+        accept: async () => {
+            actionLoading[item.id] = 'stop';
+            try {
+                const result = await apiRequest(`/server/octane/${item.id}/stop`, { method: 'POST' });
+                upsertServer(result.server);
+                toast.add({ severity: 'warn', summary: 'Durduruldu', detail: result.message, life: 4500 });
+                if (result.deferred) {
+                    setTimeout(() => refreshStats(true), 2500);
+                }
+            } catch (error) {
+                if (error.payload?.server) upsertServer(error.payload.server);
+                toast.add({ severity: 'error', summary: 'Durdurulamadı', detail: error.message, life: 5000 });
+            } finally {
+                delete actionLoading[item.id];
+            }
+        },
+    });
+}
+
+async function openLogs(item) {
+    logsServer.value = item;
+    logsDialogVisible.value = true;
+    await loadLogs();
+}
+
+async function loadLogs() {
+    if (!logsServer.value) return;
+    logsLoading.value = true;
+    try {
+        const result = await apiRequest(`/server/octane/${logsServer.value.id}/logs?lines=${logsLineCount.value}`);
+        Object.assign(logsData, result);
+    } catch (error) {
+        toast.add({ severity: 'error', summary: 'Loglar okunamadı', detail: error.message, life: 4000 });
+    } finally {
+        logsLoading.value = false;
+    }
+}
+
+async function copyConfig(value, label) {
+    try {
+        await navigator.clipboard.writeText(value);
+        toast.add({ severity: 'success', summary: 'Kopyalandı', detail: `${label} panoya kopyalandı.`, life: 2500 });
+    } catch {
+        toast.add({ severity: 'warn', summary: 'Panoya kopyalanamadı', detail: 'Metni seçip manuel kopyalayabilirsiniz.', life: 3000 });
+    }
+}
+
+function downloadFile(value, filename) {
+    const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+// ============================================================
+// Capacity Planner (existing feature preserved in second tab)
+// ============================================================
+const detecting = ref(false);
 const nextProjectId = ref(4);
 const projects = ref([
     { id: 1, name: 'Panel', path: '/www/wwwroot/panel.mobix.net.tr', servers: 1, workerRssMb: 512 },
@@ -60,11 +604,6 @@ const form = reactive({
     searchMode: 'node',
 });
 
-const serverOptions = [
-    { label: 'Swoole', value: 'swoole' },
-    { label: 'RoadRunner', value: 'roadrunner' },
-    { label: 'FrankenPHP', value: 'frankenphp' },
-];
 const runtimeOptions = [
     { label: 'Node.js', value: 'node' },
     { label: 'Docker', value: 'docker' },
@@ -292,7 +831,7 @@ const recommendation = computed(() => {
         infrastructureRam: Number(infrastructureRam.toFixed(1)),
         availableCpu: Number(availableCpuForWorkers.toFixed(2)),
         availableRamGb: Number(Math.max(0, remainingWorkerRamMb / 1024).toFixed(1)),
-        ramForHttpWorkersGb: Number((availableRamForWorkers).toFixed(1)),
+        ramForHttpWorkersGb: Number(availableRamForWorkers.toFixed(1)),
         memoryHeadroomGb: Number(memoryHeadroomGb.toFixed(1)),
         taskWorkersRamGb: Number(taskWorkersRamGb.toFixed(1)),
         totalWorkerRamGb: Number(totalWorkerRamGb.toFixed(1)),
@@ -317,9 +856,7 @@ const recommendation = computed(() => {
 async function detectHardware() {
     detecting.value = true;
     try {
-        const response = await fetch('/server/octane/hardware', { headers: { Accept: 'application/json' }, cache: 'no-store' });
-        if (!response.ok) throw new Error('Sunucu kaynakları okunamadı.');
-        const result = await response.json();
+        const result = await apiRequest('/server/octane/hardware');
         Object.assign(hardware, result);
         form.cpuCores = result.cpuCores;
         form.ramGb = result.ramGb;
@@ -330,46 +867,427 @@ async function detectHardware() {
         detecting.value = false;
     }
 }
-
-async function copyConfig(value, label) {
-    try {
-        await navigator.clipboard.writeText(value);
-        toast.add({ severity: 'success', summary: 'Kopyalandı', detail: `${label} panoya kopyalandı.`, life: 2500 });
-    } catch {
-        toast.add({ severity: 'warn', summary: 'Panoya kopyalanamadı', detail: 'Metni seçip manuel kopyalayabilirsiniz.', life: 3000 });
-    }
-}
-
-function downloadFile(value, filename) {
-    const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(link.href);
-}
 </script>
 
 <template>
-    <Head title="Octane Kapasite Planlayıcı" />
+    <Head title="Octane Yönetimi" />
+    <ConfirmDialog group="octane" />
 
-    <div class="mx-auto max-w-7xl space-y-6 pb-8">
-        <header class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:items-center">
+    <div class="mx-auto max-w-7xl space-y-6 pb-10">
+        <!-- Header -->
+        <header class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
             <div>
-                <div class="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-sky-600">
-                    <i class="pi pi-server"></i><span>Sunucu yönetimi</span>
+                <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-600">
+                    <i class="pi pi-server"></i>
+                    <span>Sunucu yönetimi · mx_octane</span>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-800 md:text-3xl">Octane kapasite planlayıcı</h1>
-                <p class="mt-2 max-w-2xl text-sm text-slate-500">Her Laravel projesinin Octane sunucularını ayrı tanımlayın; CPU ve RAM kapasitesini tüm projeler arasında paylaştırın.</p>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-800 md:text-3xl">Octane Sunucu Yönetimi</h1>
+                <p class="mt-1.5 max-w-2xl text-sm text-slate-500">
+                    <code>OCTANE_HOST</code> ve <code>OCTANE_PORT</code> tanımlarını yönetin, canlı bellek/worker/gecikme istatistiklerini izleyin ve sunucuları başlatıp, yeniden başlatıp, durdurun.
+                </p>
             </div>
-            <Button label="Sunucudan otomatik algıla" icon="pi pi-refresh" :loading="detecting" severity="secondary" outlined @click="detectHardware" />
+            <div class="flex flex-wrap items-center gap-2">
+                <template v-if="activeTab === 'servers'">
+                    <Select
+                        v-model="autoRefreshSeconds"
+                        :options="autoRefreshOptions"
+                        option-label="label"
+                        option-value="value"
+                        class="w-44"
+                        size="small"
+                    />
+                    <Button
+                        label="Yenile"
+                        icon="pi pi-refresh"
+                        severity="secondary"
+                        outlined
+                        size="small"
+                        :loading="refreshing"
+                        @click="refreshStats(false)"
+                    />
+                    <Button
+                        v-if="canCreate"
+                        label="Sunucu Ekle"
+                        icon="pi pi-plus"
+                        size="small"
+                        @click="openCreateDialog"
+                    />
+                </template>
+                <Button
+                    v-else
+                    label="Sunucudan otomatik algıla"
+                    icon="pi pi-refresh"
+                    :loading="detecting"
+                    severity="secondary"
+                    outlined
+                    size="small"
+                    @click="detectHardware"
+                />
+            </div>
         </header>
 
-        <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(390px,0.9fr)]">
+        <!-- Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+            <div class="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activeTab === 'servers' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                    @click="activeTab = 'servers'"
+                >
+                    <i class="pi pi-chart-line"></i>
+                    <span>Sunucular &amp; İstatistikler</span>
+                    <span
+                        class="rounded-full px-2 py-0.5 text-xs"
+                        :class="activeTab === 'servers' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'"
+                    >
+                        {{ summary.total }}
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    class="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activeTab === 'planner' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                    @click="activeTab = 'planner'"
+                >
+                    <i class="pi pi-sliders-h"></i>
+                    <span>Kapasite Planlayıcı</span>
+                </button>
+            </div>
+            <div v-if="activeTab === 'servers'" class="px-3 text-xs text-slate-500">
+                <i class="pi pi-clock mr-1"></i>
+                Son güncelleme: <strong class="text-slate-700">{{ formatTime(lastUpdatedAt) }}</strong>
+            </div>
+        </div>
+
+        <!-- TAB 1: Live Servers & Stats -->
+        <section v-if="activeTab === 'servers'" class="space-y-6">
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>Toplam Sunucu</span>
+                        <i class="pi pi-server text-sky-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">{{ summary.total }}</div>
+                    <div class="mt-1 flex flex-wrap gap-2 text-xs">
+                        <span class="font-medium text-emerald-600">{{ summary.running }} çalışıyor</span>
+                        <span class="text-rose-500">{{ summary.stopped }} durdu</span>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>HTTP Worker</span>
+                        <i class="pi pi-sitemap text-indigo-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">{{ summary.total_workers }}</div>
+                    <div class="mt-1 text-xs text-slate-500">Task: {{ summary.total_task_workers }}</div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>Toplam Bellek</span>
+                        <i class="pi pi-database text-amber-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">{{ formatMemory(summary.total_rss_mb) }}</div>
+                    <div class="mt-1 text-xs text-slate-500">RSS kullanımı</div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>Toplam CPU</span>
+                        <i class="pi pi-microchip text-cyan-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">%{{ summary.total_cpu_pct }}</div>
+                    <div class="mt-1 text-xs text-slate-500">{{ hardware.cpuCores }} çekirdek</div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>Aktif Bağlantı</span>
+                        <i class="pi pi-link text-emerald-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">{{ summary.total_connections }}</div>
+                    <div class="mt-1 text-xs text-slate-500">TCP oturum</div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                        <span>Ort. Gecikme</span>
+                        <i class="pi pi-bolt text-violet-600"></i>
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-800">
+                        {{ summary.avg_latency_ms !== null ? `${summary.avg_latency_ms} ms` : '—' }}
+                    </div>
+                    <div class="mt-1 text-xs text-slate-500">HTTP / TCP probe</div>
+                </div>
+            </div>
+
+            <!-- Host Hardware Strip -->
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 text-xs text-slate-600">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <span><i class="pi pi-desktop mr-1.5 text-sky-600"></i><strong>{{ hardware.platform }}</strong></span>
+                    <span>CPU: <strong>{{ hardware.cpuCores }} çekirdek</strong></span>
+                    <span>
+                        RAM:
+                        <strong>
+                            <template v-if="hardware.ramAvailableGb !== null">{{ hardware.ramAvailableGb }} GB boş / </template>{{ hardware.ramGb }} GB toplam
+                        </strong>
+                    </span>
+                    <span v-if="hardware.loadAvg">
+                        Load Avg: <strong>{{ hardware.loadAvg.join(' · ') }}</strong>
+                    </span>
+                </div>
+                <span v-if="hardware.limitedByContainer" class="font-semibold text-amber-700">
+                    Container limiti aktif
+                </span>
+            </div>
+
+            <!-- Empty State -->
+            <div
+                v-if="!servers.length"
+                class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+            >
+                <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
+                    <i class="pi pi-server text-2xl"></i>
+                </div>
+                <h2 class="text-lg font-semibold text-slate-800">Henüz kayıtlı Octane sunucusu yok</h2>
+                <p class="mt-1 max-w-md text-sm text-slate-500">
+                    <code>mx_octane</code> tablosuna <code>OCTANE_HOST</code> ve <code>OCTANE_PORT</code> bilgilerinizi ekleyerek istatistikleri canlı izleyebilir ve sunucuları yönetebilirsiniz.
+                </p>
+                <Button v-if="canCreate" label="İlk Sunucuyu Ekle" icon="pi pi-plus" class="mt-5" @click="openCreateDialog" />
+            </div>
+
+            <!-- Server Cards -->
+            <div v-else class="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <article
+                    v-for="item in servers"
+                    :key="item.id"
+                    class="flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md"
+                    :class="item.runtime.state === 'running' ? 'border-slate-200' : item.runtime.state === 'degraded' ? 'border-amber-300' : 'border-rose-200'"
+                >
+                    <!-- Card Header -->
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                    class="inline-block h-2.5 w-2.5 rounded-full"
+                                    :class="item.runtime.state === 'running' ? 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.15)]' : item.runtime.state === 'degraded' ? 'bg-amber-500' : 'bg-rose-500'"
+                                ></span>
+                                <h3 class="truncate text-lg font-bold text-slate-800">{{ item.name }}</h3>
+                                <Tag :value="stateLabel(item.runtime.state)" :severity="stateSeverity(item.runtime.state)" class="!text-xs" />
+                                <Tag :value="item.server.toUpperCase()" severity="info" class="!text-xs" />
+                                <Tag v-if="item.is_current_panel" value="Bu Panel" severity="secondary" class="!text-xs" />
+                            </div>
+                            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                <button
+                                    type="button"
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 font-mono font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700"
+                                    @click="copyConfig(`${item.octane_host}:${item.octane_port}`, 'Host:Port')"
+                                >
+                                    <i class="pi pi-globe text-[11px]"></i>
+                                    {{ item.octane_host }}:{{ item.octane_port }}
+                                </button>
+                                <span v-if="item.project_path" class="truncate font-mono text-[11px]" :title="item.project_path">
+                                    <i class="pi pi-folder mr-1"></i>{{ item.project_path }}
+                                </span>
+                                <span v-else class="text-amber-600">
+                                    <i class="pi pi-exclamation-triangle mr-1"></i>Proje dizini tanımlı değil
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-1">
+                            <Button
+                                title="Logları görüntüle"
+                                icon="pi pi-file"
+                                text
+                                rounded
+                                size="small"
+                                severity="secondary"
+                                aria-label="Loglar"
+                                @click="openLogs(item)"
+                            />
+                            <Button
+                                v-if="canEdit"
+                                icon="pi pi-pencil"
+                                text
+                                rounded
+                                size="small"
+                                severity="secondary"
+                                aria-label="Düzenle"
+                                @click="openEditDialog(item)"
+                            />
+                            <Button
+                                v-if="canDelete"
+                                icon="pi pi-trash"
+                                text
+                                rounded
+                                size="small"
+                                severity="danger"
+                                aria-label="Sil"
+                                :loading="actionLoading[item.id] === 'delete'"
+                                @click="confirmDelete(item)"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Card Metrics Grid -->
+                    <div class="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4">
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">HTTP Worker</span>
+                            <strong class="mt-0.5 block text-base text-slate-800">
+                                {{ item.runtime.worker_count }}
+                                <small v-if="item.runtime.configured_workers" class="text-xs font-normal text-slate-400">
+                                    / {{ item.runtime.configured_workers }}
+                                </small>
+                            </strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Task Worker</span>
+                            <strong class="mt-0.5 block text-base text-slate-800">
+                                {{ item.runtime.task_worker_count }}
+                                <small v-if="item.runtime.configured_task_workers" class="text-xs font-normal text-slate-400">
+                                    / {{ item.runtime.configured_task_workers }}
+                                </small>
+                            </strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Toplam Bellek</span>
+                            <strong class="mt-0.5 block text-base text-slate-800">{{ formatMemory(item.runtime.total_rss_mb) }}</strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">CPU %</span>
+                            <strong class="mt-0.5 block text-base text-slate-800">%{{ item.runtime.total_cpu_pct }}</strong>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Ort. / Tepe Worker</span>
+                            <strong class="mt-0.5 block text-sm text-slate-800">
+                                {{ item.runtime.avg_worker_rss_mb }} / {{ item.runtime.peak_worker_rss_mb }} MB
+                            </strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Yanıt / TCP</span>
+                            <strong class="mt-0.5 block text-sm text-slate-800">
+                                <template v-if="item.runtime.http_latency_ms !== null">
+                                    {{ item.runtime.http_latency_ms }} ms
+                                    <small v-if="item.runtime.http_status" class="ml-1 rounded bg-slate-200 px-1 py-0.5 text-[10px] font-semibold text-slate-700">
+                                        HTTP {{ item.runtime.http_status }}
+                                    </small>
+                                </template>
+                                <template v-else-if="item.runtime.tcp_latency_ms !== null">
+                                    {{ item.runtime.tcp_latency_ms }} ms (TCP)
+                                </template>
+                                <template v-else>—</template>
+                            </strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Çalışma Süresi</span>
+                            <strong class="mt-0.5 block text-sm text-slate-800">{{ item.runtime.uptime_human || '—' }}</strong>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 p-3">
+                            <span class="block text-[11px] font-medium text-slate-500">Aktif Bağlantı</span>
+                            <strong class="mt-0.5 block text-sm text-slate-800">{{ item.runtime.active_connections }}</strong>
+                        </div>
+                    </div>
+
+                    <!-- Secondary Meta -->
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 bg-slate-50/60 px-5 py-2.5 text-[11px] text-slate-500">
+                        <span>Master PID: <strong class="font-mono text-slate-700">{{ item.runtime.master_pid || '—' }}</strong></span>
+                        <span>Manager PID: <strong class="font-mono text-slate-700">{{ item.runtime.manager_pid || '—' }}</strong></span>
+                        <span>Süreç: <strong class="text-slate-700">{{ item.runtime.process_count }}</strong></span>
+                        <span v-if="item.runtime.configured_max_requests">Max Req: <strong class="text-slate-700">{{ item.runtime.configured_max_requests }}</strong></span>
+                        <span v-if="item.runtime.reactor_threads">Reactor: <strong class="text-slate-700">{{ item.runtime.reactor_threads }}</strong></span>
+                        <span v-if="item.runtime.log_size_kb !== null">Log: <strong class="text-slate-700">{{ item.runtime.log_size_kb }} KB</strong></span>
+                        <span v-if="item.last_action_at" class="ml-auto">
+                            Son işlem: <strong class="text-slate-700">{{ actionLabel(item.last_action) }}</strong> ({{ formatDateTime(item.last_action_at) }})
+                        </span>
+                    </div>
+
+                    <!-- Warnings -->
+                    <div v-if="item.runtime.state_port_mismatch || item.runtime.tcp_error || (!item.runtime.can_control && item.project_path)" class="space-y-1.5 px-5 pt-3">
+                        <div v-if="item.runtime.state_port_mismatch" class="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
+                            <i class="pi pi-info-circle mr-1"></i>
+                            Projedeki <code>octane-server-state.json</code> dosyası farklı bir port gösteriyor. Start/Stop doğrudan bu port PID'i üzerinden yönetilir.
+                        </div>
+                        <div v-if="!item.runtime.running && item.runtime.tcp_error" class="rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                            <i class="pi pi-times-circle mr-1"></i>{{ item.runtime.tcp_error }}
+                        </div>
+                        <div v-if="!item.runtime.can_control" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs text-slate-600">
+                            <i class="pi pi-lock mr-1"></i>
+                            Start/Restart/Stop yalnızca yerel host ve geçerli Laravel proje dizini (<code>artisan</code>) için aktiftir.
+                        </div>
+                    </div>
+
+                    <!-- Action Bar -->
+                    <div class="mt-auto flex flex-wrap items-center justify-between gap-2 p-5 pt-4">
+                        <p v-if="item.notes" class="min-w-0 flex-1 truncate text-xs text-slate-500" :title="item.notes">
+                            {{ item.notes }}
+                        </p>
+                        <span v-else class="flex-1"></span>
+
+                        <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
+                            <Button
+                                label="Start"
+                                icon="pi pi-play"
+                                size="small"
+                                :severity="item.runtime.running ? 'secondary' : 'success'"
+                                :outlined="item.runtime.running"
+                                :disabled="item.runtime.running || !item.runtime.can_control || Boolean(actionLoading[item.id])"
+                                :loading="actionLoading[item.id] === 'start'"
+                                :title="item.runtime.running ? 'Sunucu zaten çalışıyor' : 'Sunucuyu başlat'"
+                                @click="startServer(item)"
+                            />
+                            <Button
+                                label="Reload"
+                                icon="pi pi-sync"
+                                size="small"
+                                severity="info"
+                                outlined
+                                :disabled="!item.runtime.running || !item.runtime.can_control || Boolean(actionLoading[item.id])"
+                                :loading="actionLoading[item.id] === 'reload'"
+                                :title="item.runtime.running ? 'Worker süreçlerini kesintisiz yenile' : 'Sunucu çalışmıyor'"
+                                @click="reloadServer(item)"
+                            />
+                            <Button
+                                label="Restart"
+                                icon="pi pi-refresh"
+                                size="small"
+                                severity="warn"
+                                outlined
+                                :disabled="!item.runtime.running || !item.runtime.can_control || Boolean(actionLoading[item.id])"
+                                :loading="actionLoading[item.id] === 'restart'"
+                                :title="item.runtime.running ? 'Durdurup yeniden başlat' : 'Sunucu çalışmıyor'"
+                                @click="confirmFullRestart(item)"
+                            />
+                            <Button
+                                label="Stop"
+                                icon="pi pi-power-off"
+                                size="small"
+                                severity="danger"
+                                outlined
+                                :disabled="!item.runtime.running || !item.runtime.can_control || Boolean(actionLoading[item.id])"
+                                :loading="actionLoading[item.id] === 'stop'"
+                                :title="item.runtime.running ? 'Sunucuyu durdur' : 'Sunucu zaten durdurulmuş'"
+                                @click="confirmStop(item)"
+                            />
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- TAB 2: Capacity Planner (preserved) -->
+        <div v-show="activeTab === 'planner'" class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(390px,0.9fr)]">
             <section class="space-y-6">
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
                     <div class="mb-5 flex items-start justify-between gap-4">
-                        <div><h2 class="font-semibold text-slate-800">Sunucu kaynakları ve Octane</h2><p class="mt-1 text-sm text-slate-500">CPU/RAM otomatik doldurulur. Her projede ölçülen worker RSS değeri kullanılır ve worker hedefi tüm Octane server’larına dağıtılır.</p></div>
+                        <div>
+                            <h2 class="font-semibold text-slate-800">Sunucu kaynakları ve Octane</h2>
+                            <p class="mt-1 text-sm text-slate-500">CPU/RAM otomatik doldurulur. Her projede ölçülen worker RSS değeri kullanılır ve worker hedefi tüm Octane server’larına dağıtılır.</p>
+                        </div>
                         <i class="pi pi-microchip text-xl text-sky-600"></i>
                     </div>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -411,7 +1329,7 @@ function downloadFile(value, filename) {
                     <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-sky-50 px-4 py-3 text-sm">
                         <span class="text-slate-600">Aktif altyapı rezervi: <strong class="text-slate-800">{{ recommendation.infrastructureCpu }} CPU · {{ recommendation.infrastructureRam }} GB RAM</strong></span>
                     </div>
-                    <Message severity="info" :closable="false" class="mt-4 text-xs">Başlangıç değerleridir; MySQL buffer pool, Redis maxmemory, PHP-FPM pm.max_children ve Docker/container limitlerinizdeki gerçek değerlere göre CPU/RAM rezervlerini düzenleyin. Node.js uygulama yükleri ayrıca servis rezervlerinde hesaba katılır.</Message>
+                    <Message severity="info" :closable="false" class="mt-4 text-xs">Başlangıç değerleridir; MySQL buffer pool, Redis maxmemory, PHP-FPM pm.max_children ve Docker/container limitlerinizdeki gerçek değerlere göre CPU/RAM rezervlerini düzenleyin.</Message>
                 </div>
 
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
@@ -431,7 +1349,7 @@ function downloadFile(value, filename) {
                                 <label class="space-y-1.5"><span class="block text-xs font-medium text-slate-600">Octane server sayısı</span><InputNumber v-model="project.servers" :min="1" :max="64" :use-grouping="false" class="w-full" input-class="w-full" /></label>
                                 <label class="space-y-1.5"><span class="block text-xs font-medium text-slate-600">Worker tepe RSS (MB)</span><InputNumber v-model="project.workerRssMb" :min="64" :max="8192" :step="64" :use-grouping="false" class="w-full" input-class="w-full" /></label>
                             </div>
-                            <p class="mt-2 text-xs text-slate-500">Gerçek trafik/yük testi sırasındaki bir worker’ın en yüksek RSS belleğini girin. {{ project.workerRssMb }} MB ölçüm + {{ form.workerSafetyPct }}% güvenlik = {{ Math.ceil(project.workerRssMb * (1 + form.workerSafetyPct / 100)) }} MB/worker RAM rezervi.</p>
+                            <p class="mt-2 text-xs text-slate-500">{{ project.workerRssMb }} MB ölçüm + {{ form.workerSafetyPct }}% güvenlik = {{ Math.ceil(project.workerRssMb * (1 + form.workerSafetyPct / 100)) }} MB/worker RAM rezervi.</p>
                         </div>
                     </div>
                 </div>
@@ -463,7 +1381,6 @@ function downloadFile(value, filename) {
                             <Select v-model="form.searchMode" :options="runtimeOptions" option-label="label" option-value="value" class="col-start-2 w-full sm:col-start-auto" />
                         </div>
                     </div>
-                    <Message severity="info" :closable="false" class="mt-4 text-sm">Yerel yapay zekâ için 3 CPU / 8 GB RAM başlangıç rezervi kullanılır. Gerçek ihtiyaç model boyutuna ve GPU kullanımına göre değişebilir.</Message>
                 </div>
             </section>
 
@@ -471,7 +1388,10 @@ function downloadFile(value, filename) {
                 <div class="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
                     <div class="bg-gradient-to-r from-sky-700 to-cyan-600 p-6 text-white">
                         <div class="text-sm font-medium text-sky-100">OCTANE KAPASİTE ÖNERİSİ</div>
-                        <div class="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1"><span><strong class="text-5xl font-bold tracking-tight">{{ recommendation.totalServers }}</strong><span class="ml-2 text-sky-100">server</span></span><span><strong class="text-5xl font-bold tracking-tight">{{ recommendation.totalWorkers }}</strong><span class="ml-2 text-sky-100">toplam worker</span></span></div>
+                        <div class="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+                            <span><strong class="text-5xl font-bold tracking-tight">{{ recommendation.totalServers }}</strong><span class="ml-2 text-sky-100">server</span></span>
+                            <span><strong class="text-5xl font-bold tracking-tight">{{ recommendation.totalWorkers }}</strong><span class="ml-2 text-sky-100">toplam worker</span></span>
+                        </div>
                         <div class="mt-2 text-xs text-sky-100">{{ recommendation.requestedWorkers === 0 ? `Otomatik dağıtım · kaynak üst sınırı ${recommendation.safeCapacity} worker` : `Kaynak sınırı ${recommendation.safeCapacity} worker` }}</div>
                     </div>
                     <div class="grid grid-cols-2 gap-3 p-5">
@@ -480,9 +1400,6 @@ function downloadFile(value, filename) {
                         <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Ortalama RAM bütçesi / worker</span><strong class="text-lg text-slate-800">{{ recommendation.perWorkerRamBudgetMb }} MB</strong></div>
                         <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Tahmini RSS / worker</span><strong class="text-lg text-slate-800">{{ recommendation.averageWorkerRssMb }} MB</strong></div>
                         <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Worker'lardan sonra boş RAM</span><strong class="text-lg text-slate-800">{{ recommendation.availableRamGb }} GB</strong></div>
-                        <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Toplam kaynak</span><strong class="text-sm text-slate-800">{{ recommendation.cpuCores }} CPU · {{ recommendation.ramGb }} GB</strong></div>
-                        <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Altyapı rezervi</span><strong class="text-sm text-slate-800">{{ recommendation.infrastructureCpu }} CPU · {{ recommendation.infrastructureRam }} GB</strong></div>
-                        <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Harici servis rezervi</span><strong class="text-sm text-slate-800">{{ recommendation.serviceCpu }} CPU · {{ recommendation.serviceRam }} GB</strong></div>
                         <div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">Task worker toplamı</span><strong class="text-sm text-slate-800">{{ recommendation.totalTaskWorkers }} · {{ recommendation.taskWorkersPerServer }} / server</strong></div>
                     </div>
                 </div>
@@ -492,38 +1409,160 @@ function downloadFile(value, filename) {
                     <div class="space-y-2">
                         <div v-for="instance in recommendation.instances" :key="instance.program" class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                             <span class="min-w-0 truncate font-medium text-slate-700">{{ instance.name }} · #{{ instance.index }}</span>
-                            <span class="shrink-0 text-right text-slate-500">:{{ instance.port }} · {{ instance.workers }} worker<br>{{ instance.workerRssMb }} MB RSS / {{ instance.reservedRamPerWorkerMb }} MB ayrıldı per worker</span>
+                            <span class="shrink-0 text-right text-slate-500">:{{ instance.port }} · {{ instance.workers }} worker</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-2">
                     <Message v-for="warning in recommendation.warnings" :key="warning" severity="warn" :closable="false" class="text-sm">{{ warning }}</Message>
-                    <Message v-if="!recommendation.warnings.length" severity="success" :closable="false" class="text-sm">Kaynak planı temel sınırlar içinde görünüyor. Üretim trafiğiyle yük testi yapın.</Message>
+                    <Message v-if="!recommendation.warnings.length" severity="success" :closable="false" class="text-sm">Kaynak planı temel sınırlar içinde görünüyor.</Message>
                 </div>
 
                 <div class="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
-                    <div class="mb-4"><h2 class="text-sm font-semibold text-slate-800">.env ayarları · proje başına</h2><p class="mt-1 text-xs leading-5 text-slate-500">Her bloğu yalnızca başlığında yazan Laravel projesinin kendi .env dosyasına ekleyin.</p></div>
+                    <div class="mb-4"><h2 class="text-sm font-semibold text-slate-800">.env ayarları · proje başına</h2></div>
                     <div v-for="envFile in recommendation.envFiles" :key="envFile.id" class="mb-4 last:mb-0">
-                        <div class="mb-2 flex items-center justify-between gap-3"><div><h3 class="text-sm font-semibold text-slate-700">{{ envFile.name }}</h3><span class="text-xs text-slate-500">{{ envFile.path || 'Proje dizini girilmedi' }} · varsayılan port {{ envFile.port }}</span></div><div class="flex gap-1"><Button icon="pi pi-copy" text rounded size="small" aria-label=".env kopyala" @click="copyConfig(envFile.content, `${envFile.name} .env ayarları`)" /><Button icon="pi pi-download" text rounded size="small" aria-label=".env indir" @click="downloadFile(envFile.content, `mobix-${envFile.slug}.env.example`)" /></div></div>
+                        <div class="mb-2 flex items-center justify-between gap-3">
+                            <div><h3 class="text-sm font-semibold text-slate-700">{{ envFile.name }}</h3><span class="text-xs text-slate-500">:{{ envFile.port }}</span></div>
+                            <div class="flex gap-1">
+                                <Button icon="pi pi-copy" text rounded size="small" aria-label=".env kopyala" @click="copyConfig(envFile.content, `${envFile.name} .env ayarları`)" />
+                                <Button icon="pi pi-download" text rounded size="small" aria-label=".env indir" @click="downloadFile(envFile.content, `mobix-${envFile.slug}.env.example`)" />
+                            </div>
+                        </div>
                         <pre class="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-900 p-4 text-xs leading-5 text-cyan-200">{{ envFile.content }}</pre>
                     </div>
-                    <Message severity="info" :closable="false" class="mt-4 text-xs">Bir projede birden fazla Octane server varsa burada ilk server portu gösterilir. Diğer port/worker değerleri üretilen Supervisor komutlarında ayrı tanımlanır. SWOOLE_* değerlerinin çalışması için her projenin config/octane.php dosyası bu .env değişkenlerini okumalıdır; Panel projesinde bu eşleştirme mevcut.</Message>
                 </div>
 
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div class="mb-2 flex items-center justify-between gap-3"><h2 class="text-sm font-semibold text-slate-700">Supervisor · tüm Laravel projeleri</h2><Button label="Kopyala" icon="pi pi-copy" size="small" text @click="copyConfig(recommendation.supervisor, 'Supervisor yapılandırması')" /></div>
+                    <div class="mb-2 flex items-center justify-between gap-3">
+                        <h2 class="text-sm font-semibold text-slate-700">Supervisor yapılandırması</h2>
+                        <Button label="Kopyala" icon="pi pi-copy" size="small" text @click="copyConfig(recommendation.supervisor, 'Supervisor yapılandırması')" />
+                    </div>
                     <pre class="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-900 p-4 text-xs leading-5 text-cyan-200">{{ recommendation.supervisor }}</pre>
                     <Button label="Supervisor yapılandırmasını indir" icon="pi pi-download" class="mt-3 w-full" @click="downloadFile(recommendation.supervisor, 'mobix-octane.conf')" />
 
-                    <div class="mb-2 mt-6 flex items-center justify-between gap-3"><h2 class="text-sm font-semibold text-slate-700">Nginx upstream dağıtımı</h2><Button label="Kopyala" icon="pi pi-copy" size="small" text @click="copyConfig(recommendation.nginx, 'Nginx upstream yapılandırması')" /></div>
+                    <div class="mb-2 mt-6 flex items-center justify-between gap-3">
+                        <h2 class="text-sm font-semibold text-slate-700">Nginx upstream dağıtımı</h2>
+                        <Button label="Kopyala" icon="pi pi-copy" size="small" text @click="copyConfig(recommendation.nginx, 'Nginx upstream yapılandırması')" />
+                    </div>
                     <pre class="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-900 p-4 text-xs leading-5 text-cyan-200">{{ recommendation.nginx }}</pre>
                     <Button label="Nginx upstream indir" icon="pi pi-download" severity="secondary" outlined class="mt-3 w-full" @click="downloadFile(recommendation.nginx, 'mobix-octane-upstreams.conf')" />
-                    <p class="mt-3 text-xs leading-5 text-slate-500">Her Laravel projesi için ayrı Nginx domain/server bloğunda ilgili upstream hedefini kullanın. Her Octane instance ayrı portta çalışır.</p>
                 </div>
-
-                <Message severity="info" :closable="false" class="text-sm">Her projenin worker RSS değerini gerçek yük altındaki ölçümden girin. Hesaplama bu değere güvenlik payı ekler, altyapı rezervlerini ve makine RAM boşluk payını çıkardıktan sonra RAM’in izin verdiği worker sayısını CPU kapasitesiyle birlikte sınırlar. İlk 512 MB değerleri yalnızca ölçüm girilene kadar başlangıç varsayımıdır.</Message>
             </aside>
         </div>
+
+        <!-- Add / Edit Octane Server Dialog -->
+        <Dialog
+            v-model:visible="serverDialogVisible"
+            :header="editingServerId ? 'Octane Sunucusunu Düzenle' : 'Yeni Octane Sunucusu Ekle'"
+            modal
+            class="w-full max-w-2xl"
+        >
+            <div class="space-y-4">
+                <div v-if="detectedProjectOptions.length" class="rounded-xl border border-sky-100 bg-sky-50/60 p-3">
+                    <label class="block text-xs font-semibold text-sky-800">Algılanan Laravel projelerinden hızlı doldur</label>
+                    <Select
+                        v-model="selectedDetectedProject"
+                        :options="detectedProjectOptions"
+                        option-label="label"
+                        placeholder="Bir proje seçin (opsiyonel)..."
+                        class="mt-2 w-full"
+                        @update:model-value="applyDetectedProject"
+                    />
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">Sunucu Adı *</span>
+                        <InputText v-model="serverForm.name" class="w-full" placeholder="Örn: Panel" />
+                        <small v-if="formErrors.name" class="text-xs text-rose-600">{{ formErrors.name[0] }}</small>
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">Octane Motoru</span>
+                        <Select v-model="serverForm.server" :options="serverOptions" option-label="label" option-value="value" class="w-full" />
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">OCTANE_HOST *</span>
+                        <InputText v-model="serverForm.octane_host" class="w-full font-mono" placeholder="127.0.0.1" />
+                        <small v-if="formErrors.octane_host" class="text-xs text-rose-600">{{ formErrors.octane_host[0] }}</small>
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">OCTANE_PORT *</span>
+                        <InputNumber v-model="serverForm.octane_port" :min="1" :max="65535" :use-grouping="false" class="w-full" input-class="w-full font-mono" />
+                        <small v-if="formErrors.octane_port" class="text-xs text-rose-600">{{ formErrors.octane_port[0] }}</small>
+                    </label>
+
+                    <label class="space-y-1.5 sm:col-span-2">
+                        <span class="block text-sm font-medium text-slate-700">Laravel Proje Dizini</span>
+                        <InputText v-model="serverForm.project_path" class="w-full font-mono text-sm" placeholder="/www/wwwroot/panel.mobix.net.tr" />
+                        <small class="block text-[11px] text-slate-500">Start / Restart / Stop ve log okuma için yerel Laravel dizini (içinde <code>artisan</code> dosyası olmalı).</small>
+                        <small v-if="formErrors.project_path" class="text-xs text-rose-600">{{ formErrors.project_path[0] }}</small>
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">Workers <small class="font-normal text-slate-400">(boş = config)</small></span>
+                        <InputNumber v-model="serverForm.workers" :min="0" :max="512" :use-grouping="false" class="w-full" input-class="w-full" placeholder="Otomatik" />
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">Task Workers <small class="font-normal text-slate-400">(boş = config)</small></span>
+                        <InputNumber v-model="serverForm.task_workers" :min="0" :max="256" :use-grouping="false" class="w-full" input-class="w-full" placeholder="Otomatik" />
+                    </label>
+
+                    <label class="space-y-1.5">
+                        <span class="block text-sm font-medium text-slate-700">Max Requests</span>
+                        <InputNumber v-model="serverForm.max_requests" :min="0" :max="1000000" :use-grouping="false" class="w-full" input-class="w-full" placeholder="2000" />
+                    </label>
+
+                    <div class="flex flex-wrap items-center gap-5 pt-6">
+                        <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <Checkbox v-model="serverForm.watch" binary input-id="dlg-watch" />
+                            <span>--watch</span>
+                        </label>
+                        <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <Checkbox v-model="serverForm.https" binary input-id="dlg-https" />
+                            <span>HTTPS</span>
+                        </label>
+                    </div>
+
+                    <label class="space-y-1.5 sm:col-span-2">
+                        <span class="block text-sm font-medium text-slate-700">Not</span>
+                        <Textarea v-model="serverForm.notes" rows="2" class="w-full" placeholder="Opsiyonel açıklama..." />
+                    </label>
+                </div>
+            </div>
+
+            <template #footer>
+                <Button label="İptal" severity="secondary" text @click="serverDialogVisible = false" />
+                <Button :label="editingServerId ? 'Güncelle' : 'Kaydet'" icon="pi pi-check" :loading="savingServer" @click="saveServer" />
+            </template>
+        </Dialog>
+
+        <!-- Logs Dialog -->
+        <Dialog
+            v-model:visible="logsDialogVisible"
+            :header="logsServer ? `Loglar · ${logsServer.name} (${logsServer.octane_host}:${logsServer.octane_port})` : 'Loglar'"
+            modal
+            class="w-full max-w-4xl"
+        >
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div class="min-w-0">
+                        <span v-if="logsData.path" class="font-mono text-slate-700">{{ logsData.path }}</span>
+                        <span v-else>{{ logsData.message || 'Log dosyası bulunamadı.' }}</span>
+                        <span v-if="logsData.size_kb !== null" class="ml-2">({{ logsData.size_kb }} KB)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <Select v-model="logsLineCount" :options="logLineOptions" option-label="label" option-value="value" size="small" class="w-36" @change="loadLogs" />
+                        <Button icon="pi pi-copy" size="small" severity="secondary" outlined @click="copyConfig((logsData.lines || []).join('\n'), 'Log içeriği')" />
+                        <Button icon="pi pi-refresh" size="small" severity="secondary" outlined :loading="logsLoading" @click="loadLogs" />
+                    </div>
+                </div>
+                <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-200">{{ logsData.lines?.length ? logsData.lines.join('\n') : (logsLoading ? 'Yükleniyor...' : 'Görüntülenecek log satırı yok.') }}</pre>
+            </div>
+        </Dialog>
     </div>
 </template>

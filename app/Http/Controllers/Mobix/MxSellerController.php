@@ -33,7 +33,12 @@ class MxSellerController extends Controller
 
     public function Detail(Request $request){
         return Inertia::render('Mobix/Seller/MxSellerDetail',[
-            "detail" => MobixSeller::where('id',$request->id)->firstOrFail()
+            "detail" => MobixSeller::with([
+                'country:id,name',
+                'city:id,name',
+                'town:id,name',
+            ])
+        ->where('id',$request->id)->firstOrFail()
         ]);
     }
 
@@ -41,7 +46,12 @@ class MxSellerController extends Controller
     public function getList(Request $request){
         $exp = explode('@', $request->orderby);
         $sql = MobixSeller::
-        select('id', 'country_name', 'city_name', 'town_name', 'name', 'logo', 'seller_count', 'product_count', 'special_product_count', 'map_x', 'map_y')
+        select('id', 'country_id','city_id','town_id', 'name', 'logo', 'seller_count', 'product_count', 'special_product_count', 'map_x', 'map_y')
+            ->with([
+                'country:id,name',
+                'city:id,name',
+                'town:id,name',
+            ])
             ->when($request->search, fn($q) => $q->where("search_key", 'like', Str::slug($request->search) . "%"))
             ->when($request->country_id > 0, fn($q) => $q->where('country_id', $request->country_id))
             ->when($request->city_id > 0, fn($q) => $q->where('city_id', $request->city_id))
@@ -87,9 +97,6 @@ class MxSellerController extends Controller
             'country_id' => $request->country_id,
             'city_id' => $request->city_id,
             'town_id' => $request->town_id,
-            'country_name' => $request->country_name,
-            'city_name' => $request->city_name,
-            'town_name' => $request->town_name,
             'name' => $request->name,
             'search_key' => Str::slug($request->name),
             'company' =>  $this->nullify($request->company),

@@ -7,6 +7,16 @@ return [
         'token' => env('MOBIX_SOCKET_TOKEN'),
     ],
 
+    'mx_crypt' => ['key' => env('MX_CRYPT')],
+
+    'mx_ai' => [
+        'url' => rtrim((string) env('MX_AI_URL', 'https://ai.mobix.net.tr'), '/'),
+        'tenant_api_key' => env('MX_AI_TENANT_API_KEY'),
+        'admin_api_key' => env('MX_AI_ADMIN_API_KEY'),
+        'tenant_id' => env('MX_AI_TENANT_ID', 1),
+        'timeout' => (int) env('MX_AI_TIMEOUT', 35),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

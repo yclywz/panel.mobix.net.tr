@@ -251,7 +251,7 @@
 
             <div class="text-center order-1 md:order-2 flex-1 md:flex-none mt-2 md:mt-0">
                 <h1 class="text-xl md:text-2xl font-bold text-slate-800">{{ detail.name || 'Florenza Mobilya' }}</h1>
-                <p class="text-sm text-slate-400 mt-1">{{ detail.town_name}} / {{ detail.city_name}} / {{ detail.country_name}}</p>
+                <p class="text-sm text-slate-400 mt-1">{{ detail.town.name}} / {{ detail.city.name}} / {{ detail.country.name}}</p>
             </div>
 
             <div class="flex justify-center md:justify-end order-3 flex-1 w-full md:w-auto">
@@ -274,7 +274,7 @@
         <TabPanels class="rounded-b-2xl bg-transparent">
             <TabPanel value="0">
                 <div class="grid grid-cols-12 gap-4">
-                    <div class="col-span-12 md:col-span-4">
+                    <div class="col-span-12 md:col-span-6">
                         <div class="mb-3" v-if="detail.company">
                             <div class="mb-1"><i class="fa-light fa-buildings"></i><span class="font-bold text-sm p-2">Firma Ünvanı</span></div>
                             {{ detail.company}}
@@ -299,7 +299,7 @@
                             <div class="mb-1">
                                 <i class="fa-light fa-location-dot"></i><span class="font-bold text-sm p-2">Adres</span>
                             </div>
-                            {{ detail.address}} {{ detail.town_name}} / {{ detail.city_name}} / {{ detail.country_name}}
+                            {{ detail.address}} {{ detail.town.name}} / {{ detail.city.name}} / {{ detail.country.name}}
                         </div>
                         <div class="mb-3" v-if="detail.phone">
                             <div class="mb-1"><i class="fa-light fa-phone"></i><span class="font-bold text-sm p-2">Telefon</span>
@@ -342,8 +342,7 @@
                                 detail.product_site_2.replaceAll('/','') }}</a>
                         </div>
                     </div>
-                    <div class="col-span-12 md:col-span-4"></div>
-                    <div class="col-span-12 md:col-span-4">
+                    <div class="col-span-12 md:col-span-6">
                         <div v-if="detail.map_x || detail.map_y">
                             <div id="prodecer_map" class="w-full h-full min-h-[450px] rounded-2xl border border-slate-300 shadow-sm mb-5"></div>
                             <div class="flex grid-cols-3">

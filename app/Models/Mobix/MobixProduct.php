@@ -39,6 +39,29 @@ class MobixProduct extends Model
         'image_status' => 'pending',
     ];*/
 
+    protected $appends = ['min_image1','min_image2'];
+
+    public function minImage1(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->minImageUrl($this->image->get(0))
+        );
+    }
+
+    public function minImage2(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->minImageUrl($this->image->get(1))
+        );
+    }
+
+    protected function minImageUrl($image): ?string
+    {
+        return $image
+            ? url('/storage/' . $image->folder . 'min-' . $image->src)
+            : null;
+    }
+
     protected $casts = [
         'color' => 'array'
     ];
