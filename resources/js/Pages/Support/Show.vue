@@ -4,6 +4,7 @@ import {Head, Link, router} from '@inertiajs/vue3';
 import axios from 'axios';
 import {useToast} from 'primevue/usetoast';
 import AdminLayout from '../AdminLayout.vue';
+import DevNoteEditor from '../../Components/DevNoteEditor.vue';
 
 defineOptions({layout: AdminLayout});
 
@@ -77,9 +78,40 @@ const replyStatus = ref<number | ''>('');
 const replyFiles = ref<File[]>([]);
 const dragOver = ref(false);
 const sending = ref(false);
+const optimizing = ref(false);
+const previousReplyDraft = ref<string | null>(null);
 const lightboxImage = ref<{url: string; name: string} | null>(null);
 
 const acceptAttr = computed(() => props.allowedExtensions.map((e) => '.' + e).join(','));
+
+function stripHtml(value: string | null | undefined): string {
+  return String(value ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatMessageHtml(value: string | null | undefined): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  if (/<\/?(p|br|strong|b|em|i|u|s|code|pre|blockquote|ul|ol|li)\b/i.test(raw)) {
+    return raw;
+  }
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+const replyPlainLength = computed(() => stripHtml(replyText.value).length);
+const sortedMessages = computed(() =>
+  [...(ticket.value.messages || [])].sort((a, b) => {
+    const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    return timeDiff !== 0 ? timeDiff : (b.id - a.id);
+  }),
+);
 
 function onFilesSelected(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -118,7 +150,7 @@ function removeFile(idx: number) {
 }
 
 async function sendReply() {
-  if (!replyText.value.trim()) {
+  if (replyPlainLength.value === 0) {
     toast.add({severity: 'warn', summary: 'Boş Mesaj', detail: 'Lütfen bir yanıt metni yazın.', life: 2500});
     return;
   }
@@ -137,18 +169,61 @@ async function sendReply() {
 
     ticket.value = data.ticket;
     replyText.value = '';
+    previousReplyDraft.value = null;
     replyFiles.value = [];
     replyStatus.value = '';
     isInternal.value = false;
     toast.add({severity: 'success', summary: 'Başarılı', detail: data.message, life: 2500});
 
     await nextTick();
-    window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
   } catch (err: any) {
     toast.add({severity: 'error', summary: 'Hata', detail: err?.response?.data?.message || 'Yanıt gönderilemedi.', life: 4000});
   } finally {
     sending.value = false;
   }
+}
+
+async function optimizeReplyWithAi() {
+  if (replyPlainLength.value < 3 || optimizing.value || sending.value) return;
+  const raw = replyText.value.trim();
+
+  optimizing.value = true;
+  previousReplyDraft.value = replyText.value;
+
+  try {
+    const {data} = await axios.post(`/support/detail/${ticket.value.id}/ai-optimize`, {
+      message: raw,
+      is_internal: isInternal.value,
+      tone: 'professional',
+    });
+
+    if (typeof data.message === 'string' && data.message.trim() !== '') {
+      replyText.value = data.message.trim();
+      toast.add({
+        severity: 'success',
+        summary: 'AI ile İyileştirildi',
+        detail: 'Yanıtınız düzenlendi. İsterseniz "Geri Al" ile eski haline dönebilirsiniz.',
+        life: 3200,
+      });
+    }
+  } catch (err: any) {
+    previousReplyDraft.value = null;
+    toast.add({
+      severity: 'error',
+      summary: 'AI Hatası',
+      detail: err?.response?.data?.message || 'Yanıt AI ile iyileştirilemedi.',
+      life: 4000,
+    });
+  } finally {
+    optimizing.value = false;
+  }
+}
+
+function undoAiReply() {
+  if (previousReplyDraft.value === null) return;
+  replyText.value = previousReplyDraft.value;
+  previousReplyDraft.value = null;
+  toast.add({severity: 'info', summary: 'Geri Alındı', detail: 'Önceki taslak geri yüklendi.', life: 2200});
 }
 
 async function changeStatus(newStatus: number) {
@@ -306,139 +381,8 @@ function statusBadge(status: number): string {
 
     <!-- Main Grid -->
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Left: Conversation Thread + Composer -->
+      <!-- Left: Composer + Conversation Thread (Newest First) -->
       <div class="space-y-4 lg:col-span-8">
-        <!-- Initial Ticket Message -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div class="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
-                {{ (ticket.sender_name || ticket.sender_company || 'M').charAt(0).toUpperCase() }}
-              </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-slate-900">{{ ticket.sender_name || 'Müşteri' }}</span>
-                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                    {{ ticket.sender_company || 'Talep Sahibi' }}
-                  </span>
-                </div>
-                <div class="text-xs text-slate-400">{{ formatDate(ticket.created_at) }}</div>
-              </div>
-            </div>
-            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">İlk Mesaj</span>
-          </div>
-
-          <div class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{{ ticket.message }}</div>
-
-          <!-- Initial Attachments -->
-          <div v-if="ticket.initial_attachments.length" class="mt-4 grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 sm:grid-cols-2">
-            <div v-for="att in ticket.initial_attachments" :key="att.id" class="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-indigo-300">
-              <div v-if="att.is_image" class="cursor-pointer" @click="lightboxImage = {url: att.preview_url, name: att.original_name}">
-                <img :src="att.preview_url" :alt="att.original_name" class="h-36 w-full object-cover transition group-hover:scale-[1.02]" />
-              </div>
-              <div class="flex items-center justify-between gap-2 px-3 py-2">
-                <div class="flex min-w-0 items-center gap-2">
-                  <i :class="[fileIcon(att.extension).icon, fileIcon(att.extension).color, 'text-lg']"></i>
-                  <div class="min-w-0">
-                    <div class="truncate text-xs font-medium text-slate-700">{{ att.original_name }}</div>
-                    <div class="text-[10px] text-slate-400">{{ att.extension.toUpperCase() }} · {{ formatBytes(att.size) }}</div>
-                  </div>
-                </div>
-                <a :href="att.download_url" class="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-indigo-600" title="İndir">
-                  <i class="fa-light fa-download"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Thread Messages -->
-        <template v-for="msg in ticket.messages" :key="msg.id">
-          <!-- System Log -->
-          <div v-if="msg.sender_type === 'system'" class="flex items-center gap-3 px-2 py-1">
-            <div class="h-px flex-1 bg-slate-200"></div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500">
-              <i class="fa-light fa-circle-info"></i>
-              <span>{{ msg.sender_name }}: {{ msg.message }}</span>
-              <span class="opacity-60">· {{ formatDate(msg.created_at) }}</span>
-            </div>
-            <div class="h-px flex-1 bg-slate-200"></div>
-          </div>
-
-          <!-- Internal Note -->
-          <div v-else-if="msg.is_internal" class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-4">
-            <div class="mb-2 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <i class="fa-light fa-note-sticky text-amber-600"></i>
-                <span class="text-xs font-bold text-amber-800">{{ msg.sender_name || 'Yetkili' }}</span>
-                <span class="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                  İç Not · Müşteri görmez
-                </span>
-              </div>
-              <span class="text-[11px] text-amber-700/70">{{ formatDate(msg.created_at) }}</span>
-            </div>
-            <div class="whitespace-pre-wrap text-sm text-amber-950">{{ msg.message }}</div>
-          </div>
-
-          <!-- Normal Customer / Staff Reply -->
-          <div
-            v-else
-            class="rounded-2xl border p-5 shadow-sm"
-            :class="msg.sender_type === 'staff'
-              ? 'border-indigo-200/90 bg-indigo-50/40'
-              : 'border-slate-200/80 bg-white'"
-          >
-            <div class="mb-3 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <div
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold"
-                  :class="msg.sender_type === 'staff'
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-200 text-slate-700'"
-                >
-                  {{ (msg.sender_name || '?').charAt(0).toUpperCase() }}
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-bold text-slate-900">{{ msg.sender_name || (msg.sender_type === 'staff' ? 'Destek Ekibi' : 'Müşteri') }}</span>
-                    <span
-                      class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                      :class="msg.sender_type === 'staff'
-                        ? 'bg-indigo-100 text-indigo-700'
-                        : 'bg-slate-100 text-slate-600'"
-                    >
-                      {{ msg.sender_type === 'staff' ? 'Destek Ekibi' : 'Bayi' }}
-                    </span>
-                  </div>
-                  <div class="text-[11px] text-slate-400">{{ formatDate(msg.created_at) }}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{{ msg.message }}</div>
-
-            <div v-if="msg.attachments.length" class="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div v-for="att in msg.attachments" :key="att.id" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div v-if="att.is_image" class="cursor-pointer" @click="lightboxImage = {url: att.preview_url, name: att.original_name}">
-                  <img :src="att.preview_url" :alt="att.original_name" class="h-32 w-full object-cover" />
-                </div>
-                <div class="flex items-center justify-between gap-2 px-3 py-2">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <i :class="[fileIcon(att.extension).icon, fileIcon(att.extension).color, 'text-base']"></i>
-                    <div class="min-w-0">
-                      <div class="truncate text-xs font-medium text-slate-700">{{ att.original_name }}</div>
-                      <div class="text-[10px] text-slate-400">{{ formatBytes(att.size) }}</div>
-                    </div>
-                  </div>
-                  <a :href="att.download_url" class="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600" title="İndir">
-                    <i class="fa-light fa-download"></i>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </template>
-
         <!-- Reply Composer -->
         <div
           class="rounded-2xl border p-5 shadow-sm transition"
@@ -478,12 +422,12 @@ function statusBadge(status: number): string {
             </select>
           </div>
 
-          <textarea
+          <DevNoteEditor
             v-model="replyText"
-            rows="4"
-            :placeholder="isInternal ? 'Sadece destek ekibinin görebileceği iç notunuzu yazın...' : 'Müşteriye gönderilecek yanıtınızı yazın...'"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
-          ></textarea>
+            min-height="130px"
+            :placeholder="isInternal ? 'Sadece destek ekibinin görebileceği iç notunuzu yazın... (Ctrl+Enter)' : 'Müşteriye gönderilecek yanıtınızı yazın... (Ctrl+Enter)'"
+            @submit="sendReply"
+          />
 
           <!-- Drag & Drop Attachments -->
           <div
@@ -517,10 +461,34 @@ function statusBadge(status: number): string {
             </div>
           </div>
 
-          <div class="mt-4 flex justify-end">
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                :disabled="optimizing || sending || replyPlainLength < 3"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
+                @click="optimizeReplyWithAi"
+              >
+                <i v-if="optimizing" class="fa-light fa-spinner-third fa-spin"></i>
+                <i v-else class="fa-light fa-sparkles"></i>
+                {{ optimizing ? 'İyileştiriliyor...' : 'AI ile İyileştir' }}
+              </button>
+
+              <button
+                v-if="previousReplyDraft !== null"
+                type="button"
+                :disabled="optimizing || sending"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                @click="undoAiReply"
+              >
+                <i class="fa-light fa-rotate-left"></i>
+                Geri Al
+              </button>
+            </div>
+
             <button
               type="button"
-              :disabled="sending"
+              :disabled="sending || optimizing"
               class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition disabled:opacity-60"
               :class="isInternal ? 'bg-amber-600 hover:bg-amber-500' : 'bg-indigo-600 hover:bg-indigo-500'"
               @click="sendReply"
@@ -529,6 +497,137 @@ function statusBadge(status: number): string {
               <i v-else :class="isInternal ? 'fa-light fa-note-sticky' : 'fa-light fa-paper-plane'"></i>
               {{ isInternal ? 'İç Not Ekle' : 'Yanıtı Gönder' }}
             </button>
+          </div>
+        </div>
+
+        <!-- Thread Messages (Newest First) -->
+        <template v-for="msg in sortedMessages" :key="msg.id">
+          <!-- System Log -->
+          <div v-if="msg.sender_type === 'system'" class="flex items-center gap-3 px-2 py-1">
+            <div class="h-px flex-1 bg-slate-200"></div>
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500">
+              <i class="fa-light fa-circle-info"></i>
+              <span>{{ msg.sender_name }}: {{ msg.message }}</span>
+              <span class="opacity-60">· {{ formatDate(msg.created_at) }}</span>
+            </div>
+            <div class="h-px flex-1 bg-slate-200"></div>
+          </div>
+
+          <!-- Internal Note -->
+          <div v-else-if="msg.is_internal" class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-4">
+            <div class="mb-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <i class="fa-light fa-note-sticky text-amber-600"></i>
+                <span class="text-xs font-bold text-amber-800">{{ msg.sender_name || 'Yetkili' }}</span>
+                <span class="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                  İç Not · Müşteri görmez
+                </span>
+              </div>
+              <span class="text-[11px] text-amber-700/70">{{ formatDate(msg.created_at) }}</span>
+            </div>
+            <div class="support-msg-prose break-words text-sm text-amber-950" v-html="formatMessageHtml(msg.message)"></div>
+          </div>
+
+          <!-- Normal Customer / Staff Reply -->
+          <div
+            v-else
+            class="rounded-2xl border p-5 shadow-sm"
+            :class="msg.sender_type === 'staff'
+              ? 'border-indigo-200/90 bg-indigo-50/40'
+              : 'border-slate-200/80 bg-white'"
+          >
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold"
+                  :class="msg.sender_type === 'staff'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-200 text-slate-700'"
+                >
+                  {{ (msg.sender_name || '?').charAt(0).toUpperCase() }}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900">{{ msg.sender_name || (msg.sender_type === 'staff' ? 'Destek Ekibi' : 'Müşteri') }}</span>
+                    <span
+                      class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      :class="msg.sender_type === 'staff'
+                        ? 'bg-indigo-100 text-indigo-700'
+                        : 'bg-slate-100 text-slate-600'"
+                    >
+                      {{ msg.sender_type === 'staff' ? 'Destek Ekibi' : 'Bayi' }}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-slate-400">{{ formatDate(msg.created_at) }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="support-msg-prose break-words text-sm leading-relaxed text-slate-700" v-html="formatMessageHtml(msg.message)"></div>
+
+            <div v-if="msg.attachments.length" class="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div v-for="att in msg.attachments" :key="att.id" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div v-if="att.is_image" class="cursor-pointer" @click="lightboxImage = {url: att.preview_url, name: att.original_name}">
+                  <img :src="att.preview_url" :alt="att.original_name" class="h-32 w-full object-cover" />
+                </div>
+                <div class="flex items-center justify-between gap-2 px-3 py-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <i :class="[fileIcon(att.extension).icon, fileIcon(att.extension).color, 'text-base']"></i>
+                    <div class="min-w-0">
+                      <div class="truncate text-xs font-medium text-slate-700">{{ att.original_name }}</div>
+                      <div class="text-[10px] text-slate-400">{{ formatBytes(att.size) }}</div>
+                    </div>
+                  </div>
+                  <a :href="att.download_url" class="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600" title="İndir">
+                    <i class="fa-light fa-download"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- Initial Ticket Message -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
+                {{ (ticket.sender_name || ticket.sender_company || 'M').charAt(0).toUpperCase() }}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">{{ ticket.sender_name || 'Müşteri' }}</span>
+                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    {{ ticket.sender_company || 'Talep Sahibi' }}
+                  </span>
+                </div>
+                <div class="text-xs text-slate-400">{{ formatDate(ticket.created_at) }}</div>
+              </div>
+            </div>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">İlk Mesaj</span>
+          </div>
+
+          <div class="support-msg-prose break-words text-sm leading-relaxed text-slate-700" v-html="formatMessageHtml(ticket.message)"></div>
+
+          <!-- Initial Attachments -->
+          <div v-if="ticket.initial_attachments.length" class="mt-4 grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 sm:grid-cols-2">
+            <div v-for="att in ticket.initial_attachments" :key="att.id" class="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-indigo-300">
+              <div v-if="att.is_image" class="cursor-pointer" @click="lightboxImage = {url: att.preview_url, name: att.original_name}">
+                <img :src="att.preview_url" :alt="att.original_name" class="h-36 w-full object-cover transition group-hover:scale-[1.02]" />
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <i :class="[fileIcon(att.extension).icon, fileIcon(att.extension).color, 'text-lg']"></i>
+                  <div class="min-w-0">
+                    <div class="truncate text-xs font-medium text-slate-700">{{ att.original_name }}</div>
+                    <div class="text-[10px] text-slate-400">{{ att.extension.toUpperCase() }} · {{ formatBytes(att.size) }}</div>
+                  </div>
+                </div>
+                <a :href="att.download_url" class="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-indigo-600" title="İndir">
+                  <i class="fa-light fa-download"></i>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -659,3 +758,42 @@ function statusBadge(status: number): string {
     </div>
   </div>
 </template>
+
+<style scoped>
+:deep(.support-msg-prose p) {
+  margin: 0.25rem 0;
+}
+:deep(.support-msg-prose p:first-child) {
+  margin-top: 0;
+}
+:deep(.support-msg-prose p:last-child) {
+  margin-bottom: 0;
+}
+:deep(.support-msg-prose ul) {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.35rem 0;
+}
+:deep(.support-msg-prose ol) {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.35rem 0;
+}
+:deep(.support-msg-prose blockquote) {
+  border-left: 2px solid #cbd5e1;
+  padding-left: 0.7rem;
+  color: #475569;
+  margin: 0.35rem 0;
+}
+:deep(.support-msg-prose code) {
+  background: #f1f5f9;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.78rem;
+  color: #4f46e5;
+}
+:deep(.support-msg-prose strong) {
+  font-weight: 700;
+  color: #0f172a;
+}
+</style>

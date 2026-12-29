@@ -159,6 +159,10 @@
                 }
             }
         }
+        const supportDetailBase = resolveRoute('/support/detail');
+        if (baseUrl.startsWith(supportDetailBase + '/') && visibleMenuData.value.some(m => m.id === 'support')) {
+            return 'support';
+        }
         return bestMatchId || menuData[0]?.id || null;
     }
 
@@ -192,6 +196,13 @@
         // Root ve panel-root icin sadece exact match
         if (resolved === '/' || resolved === '/' + panel) {
             return url === resolved;
+        }
+        const supportDetailBase = resolveRoute('/support/detail');
+        if (url.startsWith(supportDetailBase + '/')) {
+            const ticketStatus = page.props.ticket?.status;
+            if (ticketStatus && route === `/support/${ticketStatus}`) {
+                return true;
+            }
         }
         // Exact match veya alt sayfa ID'si (örn: /shop/product/123)
         return url === resolved || isChildPath(url, resolved);

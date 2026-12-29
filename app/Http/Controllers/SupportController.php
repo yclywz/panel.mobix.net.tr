@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -327,14 +328,22 @@ class SupportController extends Controller
 
         $user = Auth::user();
         $isInternal = $request->boolean('is_internal');
+        $cleanMessage = $this->sanitizeHtml((string) $validated['message']);
 
-        $message = DB::connection('mysql')->transaction(function () use ($ticket, $validated, $user, $isInternal, $request) {
+        if ($this->htmlToPlainText($cleanMessage) === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Lütfen bir yanıt metni yazın.',
+            ], 422);
+        }
+
+        $message = DB::connection('mysql')->transaction(function () use ($ticket, $cleanMessage, $user, $isInternal, $request) {
             $msg = MxSupportMessage::create([
                 'support_id' => $ticket->id,
                 'sender_type' => 'staff',
                 'sender_id' => $user?->id,
                 'sender_name' => $user?->name ?? 'Destek Ekibi',
-                'message' => trim($validated['message']),
+                'message' => $cleanMessage,
                 'is_internal' => $isInternal,
             ]);
 
@@ -921,6 +930,160 @@ class SupportController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    public function optimizeReply(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'min:3', 'max:5000'],
+            'is_internal' => ['nullable', 'boolean'],
+            'tone' => ['nullable', 'string', Rule::in(['professional', 'friendly'])],
+        ]);
+
+        $ticket = MxSupport::query()->findOrFail($id);
+
+        $baseUrl = rtrim((string) config('services.mx_ai.url', 'https://ai.mobix.net.tr'), '/');
+        $tenantKey = trim((string) config('services.mx_ai.tenant_api_key', ''));
+        $adminKey = trim((string) config('services.mx_ai.admin_api_key', ''));
+        $tenantId = (int) config('services.mx_ai.tenant_id', 1);
+        $timeout = max(5, (int) config('services.mx_ai.timeout', 35));
+
+        if ($tenantKey === '' && $adminKey === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'mx_ai API anahtarı tanımlı değil (.env içinde MX_AI_TENANT_API_KEY ayarlayın).',
+            ], 500);
+        }
+
+        $isInternal = (bool) ($validated['is_internal'] ?? false);
+        $tone = (string) ($validated['tone'] ?? 'professional');
+        $subject = trim((string) $ticket->subject);
+        $topic = $subject !== '' ? mb_substr("Destek yanıtı: {$subject}", 0, 500) : 'Destek talebi yanıtı düzenleme';
+        if (mb_strlen($topic) < 5) {
+            $topic = 'Destek talebi yanıtı düzenleme';
+        }
+
+        $rawInput = $this->htmlToPlainText((string) $validated['message']);
+        if (mb_strlen($rawInput) < 3) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'AI ile iyileştirme için en az 3 karakter yazın.',
+            ], 422);
+        }
+
+        $rules = $isInternal
+            ? [
+                'Bu metin yalnızca destek ekibinin göreceği bir İÇ NOTTUR.',
+                'Türkçe yazım ve imla kurallarını düzelt, metni net, öz ve anlaşılır hale getir.',
+                'Müşteriye hitap veya kapanış cümlesi ekleme.',
+                'Verilen tüm teknik bilgileri ve anlamı koru; olmayan bilgi uydurma.',
+                'content alanında yalnızca gerekiyorsa <p>, <br>, <strong>, <em>, <ul>, <ol>, <li>, <code> etiketlerini kullan; başlık etiketi (h1-h6) ve emoji kullanma.',
+            ]
+            : [
+                'Bu metin bir müşteriye/bayiye gönderilecek resmi destek talebi yanıtıdır.',
+                "Talep konusu (yalnızca bağlam için, gereksiz yere tekrarlama): {$subject}.",
+                'Aşağıdaki taslak yanıtı Türkçe yazım ve imla kurallarına göre düzelt; nazik, açık, çözüm odaklı ve profesyonel hale getir.',
+                'Uygun ise kısa bir hitap (ör. "Merhaba,") ve nazik bir kapanış cümlesi ekle; abartılı veya yapay ifadeler kullanma.',
+                'Verilen tüm bilgi, tarih, tutar ve teknik detayları eksiksiz koru; olmayan bilgi, söz veya tarih uydurma.',
+                'content alanında yalnızca gerekiyorsa <p>, <br>, <strong>, <em>, <ul>, <ol>, <li>, <code> etiketlerini kullan; başlık etiketi (h1-h6) ve emoji kullanma.',
+            ];
+
+        $headers = ['Accept' => 'application/json'];
+        $payload = [
+            'type' => 'rewrite',
+            'topic' => $topic,
+            'originalText' => mb_substr($rawInput, 0, 5000),
+            'extraContext' => mb_substr(implode("\n", $rules), 0, 1000),
+            'language' => 'tr',
+            'tone' => $tone,
+            'htmlStructure' => 'basit',
+        ];
+
+        if ($tenantKey !== '') {
+            $headers['X-Tenant-Api-Key'] = $tenantKey;
+        } else {
+            $headers['X-Admin-Api-Key'] = $adminKey;
+            $payload['tenant_id'] = $tenantId;
+        }
+
+        try {
+            $response = Http::withHeaders($headers)
+                ->timeout($timeout)
+                ->post("{$baseUrl}/api/general/generate", $payload);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'mx_ai servisine ulaşılamadı: ' . $e->getMessage(),
+            ], 502);
+        }
+
+        if (!$response->successful()) {
+            $code = $response->status();
+            $apiError = $response->json('error') ?? $response->json('message') ?? 'AI düzenleme işlemi başarısız oldu.';
+
+            $errorMessage = match ($code) {
+                401 => 'mx_ai kimlik doğrulaması başarısız (API anahtarını kontrol edin).',
+                402 => 'mx_ai kredi bakiyesi yetersiz.',
+                403 => 'mx_ai tenant hesabı pasif veya yetkisiz.',
+                429 => 'mx_ai istek limiti aşıldı, lütfen biraz sonra tekrar deneyin.',
+                default => (string) $apiError,
+            };
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $errorMessage,
+            ], $code >= 400 && $code < 600 ? $code : 502);
+        }
+
+        $data = $response->json('data');
+        $rawContent = is_array($data) ? (string) ($data['content'] ?? '') : '';
+        $cleanContent = $this->sanitizeHtml($rawContent);
+
+        if ($this->htmlToPlainText($cleanContent) === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'mx_ai boş içerik döndürdü.',
+            ], 502);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $cleanContent,
+            'meta' => $response->json('meta'),
+        ]);
+    }
+
+    protected function sanitizeHtml(string $html): string
+    {
+        $trimmed = trim($html);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        $allowed = '<p><br><strong><b><em><i><u><s><code><pre><blockquote><ul><ol><li>';
+        $stripped = strip_tags($trimmed, $allowed);
+
+        // Remove all attributes from allowed tags so event handlers / styles cannot slip in.
+        $cleaned = preg_replace('/<(\/?)([a-z0-9]+)(?:\s+[^>]*)?>/i', '<$1$2>', $stripped) ?? $stripped;
+
+        return trim($cleaned);
+    }
+
+    protected function htmlToPlainText(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $text = preg_replace('/<\s*br\s*\/?>/i', "\n", $value) ?? $value;
+        $text = preg_replace('/<\s*li[^>]*>/i', '- ', $text) ?? $text;
+        $text = preg_replace('/<\/\s*(p|div|li|h[1-6]|tr)\s*>/i', "\n\n", $text) ?? $text;
+        $text = strip_tags($text);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace("/[ \t]+\n/", "\n", $text) ?? $text;
+        $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
+
+        return trim($text);
     }
 
     protected function servicesList(): array

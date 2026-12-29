@@ -69,6 +69,15 @@ const focus = () => {
   editor.value?.chain().focus().run();
 };
 
+const onSurfaceClick = (event: MouseEvent) => {
+  const instance = editor.value;
+  if (!instance) return;
+  const target = event.target as HTMLElement | null;
+  if (!target?.closest('.ProseMirror')) {
+    instance.chain().focus('end').run();
+  }
+};
+
 const getTextLength = () => {
   return editor.value?.getText().trim().length ?? 0;
 };
@@ -153,7 +162,7 @@ const toolBtnClass = (active: boolean) =>
         title="Alıntı"
         @mousedown.prevent="editor.chain().focus().toggleBlockquote().run()"
       >
-        <i class="pi pi-quote-right text-[10px]" aria-hidden="true" />
+        <i class="fa-light fa-quote-right text-[10px]" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -186,11 +195,20 @@ const toolBtnClass = (active: boolean) =>
     </div>
 
     <!-- Editor Surface -->
-    <EditorContent :editor="editor" :style="{minHeight}" class="max-h-52 overflow-y-auto" />
+    <EditorContent
+      :editor="editor"
+      :style="{'--editor-min-height': minHeight}"
+      class="max-h-52 cursor-text overflow-y-auto"
+      @click="onSurfaceClick"
+    />
   </div>
 </template>
 
 <style scoped>
+:deep(.dev-note-prose) {
+  min-height: var(--editor-min-height, 88px);
+}
+
 :deep(.tiptap p.is-editor-empty:first-child::before) {
   color: #94a3b8;
   content: attr(data-placeholder);

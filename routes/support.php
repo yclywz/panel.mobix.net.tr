@@ -11,6 +11,7 @@ Route::prefix('support')->as('support.')->group(function () {
 
     Route::get('/detail/{id}', [SupportController::class, 'show'])->whereNumber('id')->name('show');
     Route::post('/detail/{id}/reply', [SupportController::class, 'reply'])->whereNumber('id')->name('reply');
+    Route::post('/detail/{id}/ai-optimize', [SupportController::class, 'optimizeReply'])->whereNumber('id')->name('ai-optimize');
     Route::post('/detail/{id}/status', [SupportController::class, 'updateStatus'])->whereNumber('id')->name('status');
     Route::post('/detail/{id}/priority', [SupportController::class, 'updatePriority'])->whereNumber('id')->name('priority');
     Route::post('/detail/{id}/assign', [SupportController::class, 'assign'])->whereNumber('id')->name('assign');
