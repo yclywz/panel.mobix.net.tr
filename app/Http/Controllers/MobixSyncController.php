@@ -117,7 +117,7 @@ class MobixSyncController extends Controller
         $products = MxProduct::
             where('tenant_id', $tenantId)
             ->where('prodecer_id', $prodecer->prodecer_id)
-            ->where('special',0)
+            ->where('private',0)
             ->orderBy('id', 'asc')
             ->paginate($perPage, ['*'], 'page', $page);
 
