@@ -1,0 +1,245 @@
+{
+    "meta": {
+        "source_tenant_id": 1,
+        "source_theme_setting_id": 1,
+        "exported_at": "2026-12-30T01:50:51+03:00"
+    },
+    "seller_theme_settings": {
+        "seller_theme_id": null,
+        "colors": {
+            "primary": "#1890ff",
+            "primary_dark": "#000000",
+            "primary_light": "#77a7ec",
+            "preloader_type": "logo",
+            "primary_darker": "#0c53b7",
+            "primary_lighter": "#ffffff",
+            "preloader_background": "#dedede",
+            "preloader_spinner_color": "#1890ff",
+            "preloader_logo_animation": "pulse"
+        },
+        "header": {
+            "top_text": "#000000",
+            "bottom_text": "#212529",
+            "middle_text": "#212529",
+            "main_menu_text": "#212529",
+            "mobile_spacing": 12,
+            "surface_radius": 0,
+            "surface_shadow": "none",
+            "top_background": "#f0f0f0",
+            "top_hover_text": "#1faade",
+            "desktop_spacing": 16,
+            "slogan_interval": 3,
+            "middle_icon_text": "#ffffff",
+            "bottom_background": "#f0f0f0",
+            "bottom_hover_text": "#00a4db",
+            "logo_hover_effect": "none",
+            "logo_width_mobile": 130,
+            "middle_background": "#FFFFFF",
+            "middle_hover_text": "#22a4e0",
+            "middle_icon_hover": "#FFFFFF",
+            "top_links_divider": "#22a6e9",
+            "top_selector_text": "#000000",
+            "category_menu_text": "#212529",
+            "logo_height_mobile": 48,
+            "logo_width_desktop": 180,
+            "middle_search_text": "#212529",
+            "logo_height_desktop": 60,
+            "main_menu_alignment": "center",
+            "category_button_text": "#FFFFFF",
+            "logo_hover_animation": "none",
+            "main_menu_background": "#FFFFFF",
+            "main_menu_hover_text": "#00a4db",
+            "middle_logo_position": "left",
+            "middle_search_border": "#CED4DA",
+            "show_category_button": true,
+            "show_support_contact": true,
+            "surface_border_color": "#d1d1d1",
+            "surface_border_width": 0,
+            "account_dropdown_text": "#000000",
+            "middle_search_compact": false,
+            "bottom_desktop_spacing": 0,
+            "middle_desktop_spacing": 25,
+            "middle_icon_background": "#1fa9e3",
+            "middle_search_position": "center",
+            "top_selector_icon_text": "#FFFFFF",
+            "logo_animation_duration": 300,
+            "top_selector_background": "#22a6e9",
+            "top_selector_hover_text": "#0084d1",
+            "category_menu_background": "#FFFFFF",
+            "category_menu_hover_text": "#00a4db",
+            "middle_search_background": "#ffffff",
+            "middle_search_toggle_icon": "#fcfcfc",
+            "account_dropdown_icon_text": "#212529",
+            "category_button_background": "#1fa9e3",
+            "category_button_hover_text": "#e6e6e6",
+            "top_selector_dropdown_text": "#212529",
+            "top_selector_open_on_hover": true,
+            "account_dropdown_background": "#ffffff",
+            "account_dropdown_hover_text": "#050505",
+            "category_menu_open_on_hover": true,
+            "middle_icon_hover_background": "#009ddf",
+            "top_selector_hover_icon_text": "#FFFFFF",
+            "top_selector_hover_background": "#0C53B7",
+            "middle_search_toggle_background": "#1fa9e3",
+            "middle_search_toggle_hover_icon": "#FFFFFF",
+            "top_selector_dropdown_icon_text": "#212529",
+            "account_dropdown_icon_background": "#F0F0F0",
+            "account_dropdown_icon_hover_text": "#ffffff",
+            "top_selector_dropdown_background": "#FFFFFF",
+            "top_selector_dropdown_hover_text": "#0c53b7",
+            "account_dropdown_hover_background": "#f0f0f0",
+            "middle_search_toggle_hover_background": "#009ddf",
+            "top_selector_dropdown_icon_background": "#F0F0F0",
+            "top_selector_dropdown_icon_hover_text": "#0c53b7",
+            "account_dropdown_icon_hover_background": "#1fa9e3",
+            "top_selector_dropdown_hover_background": "#F8FAFC",
+            "top_selector_dropdown_icon_hover_background": "#f0f0f0"
+        },
+        "footer": {
+            "text": "#000000",
+            "divider": "#FFFFFF",
+            "icon_text": "#ffffff",
+            "background": "#ebebeb",
+            "icon_hover": "#FFC107",
+            "link_hover": "#1ea8e5",
+            "description": {
+                "ar": null,
+                "bg": null,
+                "de": null,
+                "en": null,
+                "ro": null,
+                "tr": null
+            },
+            "heading_text": "#000000",
+            "mobile_spacing": 16,
+            "surface_radius": 22,
+            "surface_shadow": "none",
+            "icon_background": "#1ea8e5",
+            "icon_hover_text": "#ffffff",
+            "logo_hover_effect": "none",
+            "logo_width_mobile": 130,
+            "logo_height_mobile": 56,
+            "logo_width_desktop": 150,
+            "logo_height_desktop": 64,
+            "logo_hover_animation": "none",
+            "surface_border_width": 0,
+            "icon_hover_background": "#00608a",
+            "logo_animation_duration": 300
+        },
+        "social_sidebar": null,
+        "cookie_consent": null,
+        "contact_widget": null
+    },
+    "seller_menus": [
+        {
+            "template_id": 1,
+            "location": "header",
+            "name": "Üst Menü"
+        },
+        {
+            "template_id": 2,
+            "location": "footer",
+            "name": "Alt Menü"
+        }
+    ],
+    "seller_menu_items": [
+        {
+            "template_id": 1,
+            "template_seller_menu_id": 1,
+            "template_parent_id": null,
+            "source_key": "system_pages",
+            "source_id": "home",
+            "url": null,
+            "target": "_self",
+            "display_type": "dropdown",
+            "sort": 1,
+            "is_active": 1
+        },
+        {
+            "template_id": 2,
+            "template_seller_menu_id": 1,
+            "template_parent_id": null,
+            "source_key": "system_pages",
+            "source_id": "contact",
+            "url": null,
+            "target": "_self",
+            "display_type": "dropdown",
+            "sort": 2,
+            "is_active": 1
+        },
+        {
+            "template_id": 3,
+            "template_seller_menu_id": 1,
+            "template_parent_id": null,
+            "source_key": "categories",
+            "source_id": "*",
+            "url": null,
+            "target": "_self",
+            "display_type": "mega",
+            "sort": 3,
+            "is_active": 1
+        }
+    ],
+    "seller_menu_item_translations": [
+        {
+            "template_seller_menu_item_id": 1,
+            "locale": "tr",
+            "label": "Anasayfa"
+        },
+        {
+            "template_seller_menu_item_id": 1,
+            "locale": "en",
+            "label": "Home"
+        },
+        {
+            "template_seller_menu_item_id": 1,
+            "locale": "de",
+            "label": "Startseite"
+        },
+        {
+            "template_seller_menu_item_id": 1,
+            "locale": "ar",
+            "label": "الرئيسية"
+        },
+        {
+            "template_seller_menu_item_id": 2,
+            "locale": "tr",
+            "label": "İletişim"
+        },
+        {
+            "template_seller_menu_item_id": 2,
+            "locale": "en",
+            "label": "Contact"
+        },
+        {
+            "template_seller_menu_item_id": 2,
+            "locale": "de",
+            "label": "Kontakt"
+        },
+        {
+            "template_seller_menu_item_id": 2,
+            "locale": "ar",
+            "label": "اتصل بنا"
+        },
+        {
+            "template_seller_menu_item_id": 3,
+            "locale": "tr",
+            "label": "Tüm kategoriler"
+        },
+        {
+            "template_seller_menu_item_id": 3,
+            "locale": "en",
+            "label": "All categories"
+        },
+        {
+            "template_seller_menu_item_id": 3,
+            "locale": "de",
+            "label": "Tüm kategoriler"
+        },
+        {
+            "template_seller_menu_item_id": 3,
+            "locale": "ar",
+            "label": "Tüm kategoriler"
+        }
+    ]
+}

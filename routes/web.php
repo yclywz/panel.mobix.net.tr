@@ -14,6 +14,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DevNoteController;
 use App\Http\Controllers\Settings\MobixPermissionController;
 use App\Http\Controllers\Settings\MobixUserController;
+use App\Http\Controllers\Settings\SellerBuilderController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
@@ -52,6 +53,9 @@ Route::middleware(['auth', \App\Http\Middleware\CheckMobixPermission::class])->g
     Route::get('/settings/users/permissions', [MobixPermissionController::class, 'index']);
     Route::post('/settings/users/permissions/save', [MobixPermissionController::class, 'save']);
     Route::delete('/settings/users/permissions/{permission}', [MobixPermissionController::class, 'destroy']);
+    Route::get('/settings/builder', [SellerBuilderController::class, 'index']);
+    Route::post('/settings/builder/search-domain', [SellerBuilderController::class, 'searchDomain']);
+    Route::post('/settings/builder/run', [SellerBuilderController::class, 'run']);
 
     Route::group(['prefix' => '/mobix', 'as' => 'mobix.'], function () {
         Route::post('mx-category-list', [MxCategoryController::class, 'categoryList']);

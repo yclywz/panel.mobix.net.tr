@@ -8,9 +8,15 @@ import Card from 'primevue/card'
 import Tag from 'primevue/tag'
 import Button from 'primevue/button'
 import ProgressBar from 'primevue/progressbar'
+import Select from "primevue/select";
 
 defineOptions({ layout: AdminLayout })
 
+const props = defineProps({
+  server: Object,
+})
+
+const server_id = ref(1);
 const loading = ref(false)
 const refreshing = ref(false)
 const errorMessage = ref('')
@@ -29,7 +35,7 @@ const getNetwork = async (silent = false) => {
 
   try {
     const { data: response } = await axios.post('server/dashboard/get-network', {
-      id: 1,
+      id: server_id.value,
     })
 
     // API örneğinde asıl sunucu verileri response.message içerisinde geliyor.
@@ -183,9 +189,13 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex items-center gap-3">
+        <div>
+          <div>Sunucular</div>
+          <Select v-model="server_id" :options="props.server" optionLabel="name" optionValue="id" @change="getNetwork()" />
+        </div>
         <div class="hidden text-right sm:block">
           <div class="text-xs text-surface-500">Son güncelleme</div>
-          <div class="text-sm font-medium text-surface-700 dark:text-surface-200">
+          <div class="font-medium text-surface-700 text-lg dark:text-surface-200">
             {{ formatDate(lastUpdated) }}
           </div>
         </div>

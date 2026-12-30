@@ -17,6 +17,12 @@ defineOptions({layout: AdminLayout})
 // STATE
 // --------------------------------------------------
 
+const props = defineProps({
+  server: Object,
+})
+
+const server_id = ref(1);
+
 const hostingList = ref([])
 const hostingLoading = ref(false)
 const hostingError = ref(null)
@@ -180,20 +186,24 @@ const hostingGetData = async (
     perPage = limit.value
 ) => {
 
+
   hostingLoading.value = true
   hostingError.value = null
 
   try {
 
+
     const response = await axios.post(
         'server/hosting/get-data',
         {
-          id: 1,
+          id: server_id.value,
           page,
           limit: perPage,
           search: searchQuery.value.trim()
         }
     )
+
+    getSiteThirtyTotal()
 
     const result = getResponseData(response)
 
@@ -237,7 +247,7 @@ const getSiteThirtyTotal = async () => {
     const response = await axios.post(
         'server/hosting/get-site-thirty-total',
         {
-          id: 1
+          id: server_id.value
         }
     )
 
@@ -331,7 +341,7 @@ const getSiteOverview = async (site = selectedSite.value) => {
     const response = await axios.post(
         'server/hosting/get-site-overview',
         {
-          id: 1,
+          id: server_id.value,
           site_name: siteName
         }
     )
@@ -370,7 +380,7 @@ const openPerformanceDialog = async (site) => {
     const response = await axios.post(
         'server/hosting/get-data',
         {
-          id: 1,
+          id: server_id.value,
           table: 'domain',
           search: site.id
         }
@@ -677,7 +687,6 @@ const refreshAll = async () => {
 
   await Promise.all([
     hostingGetData(currentPage.value, limit.value),
-    getSiteThirtyTotal()
   ])
 
 }
@@ -713,6 +722,11 @@ onMounted(async () => {
         <p class="mt-1 text-xs text-gray-400">
           Toplam {{ formatNumber(totalRecords) }} kayıt
         </p>
+      </div>
+
+      <div>
+        <label>Sunucular : </label>
+        <Select v-model="server_id" :options="props.server" optionLabel="name" optionValue="id" @change="hostingGetData()" />
       </div>
 
       <div class="flex w-full items-center gap-2 sm:w-auto">

@@ -2647,6 +2647,38 @@
             "disabled": false
           }
         ]
+      },
+      {
+        "label": "Oluşturucu",
+        "icon": "pi pi-wrench",
+        "route": "/settings/builder",
+        "status": true,
+        "disabled": false,
+        "hidden": false,
+        "permissionKey": "settings.olusturucu",
+        "actions": [
+          {
+            "key": "list",
+            "label": "Oluşturucuyu görüntüle ve domain ara",
+            "operations": [
+              "GET:",
+              "POST:search-domain"
+            ],
+            "default": true,
+            "staff_default": false,
+            "disabled": false
+          },
+          {
+            "key": "create",
+            "label": "Varsayılan tema ve menü kayıtlarını oluştur",
+            "operations": [
+              "POST:run"
+            ],
+            "default": false,
+            "staff_default": false,
+            "disabled": false
+          }
+        ]
       }
     ],
     "status": true,
