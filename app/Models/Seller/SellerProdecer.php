@@ -38,7 +38,7 @@ class SellerProdecer extends Model
         'map_y',
         'product_count',
         'special_product_count',
-        'private',
+        'special',
         'sort',
     ];
 

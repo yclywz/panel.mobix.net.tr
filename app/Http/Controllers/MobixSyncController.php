@@ -56,8 +56,8 @@ class MobixSyncController extends Controller
                     'logo' => $mp?->logo,
                     'src' => $mp?->src,
                     'product_count' => $p->product_count,
-                    'special_product_count' => $p->special_product_count,
-                    'private' => $p->private,
+                    'special_product_count' => 0,
+                    'special' => 0,
                     'sort' => $p->sort,
                 ];
             }),
@@ -108,8 +108,8 @@ class MobixSyncController extends Controller
                 'map_x' => $p->map_x,
                 'map_y' => $p->map_y,
                 'product_count' => $prodecer->product_count,
-                'special_product_count' => $prodecer->special_product_count,
-                'special' => $prodecer->private,
+                'special_product_count' => 0,
+                'special' => 0,
                 'sort' => $prodecer->sort,
             ]
         );
@@ -152,7 +152,7 @@ class MobixSyncController extends Controller
                     'news' => $product->news,
                     'news_date' => $product->news_date,
                     'explanation' => $product->explanation,
-                    'private' => $product->private,
+                    'special' => 0,
                     'image_count' => $product->image_count,
                     'delete_image_count' => $product->delete_image_count,
                     'stock_status' => $product->stock_status,
@@ -172,7 +172,7 @@ class MobixSyncController extends Controller
                 'price' => $sellerProduct->price,
                 'currency' => $sellerProduct->currency,
                 'statu' => $sellerProduct->statu,
-                'special' => $sellerProduct->private,
+                'special' => 0,
                 'old_product' => [
                     'id' => $product->id,
                     'name' => $product->name,
@@ -264,8 +264,7 @@ class MobixSyncController extends Controller
                         'src' => $image->src,
                         'orjinal' => $image->orjinal,
                         'sort' => $image->sort,
-                        'private' => $image->private,
-                        'special' => $image->special,
+                        'special' => 0,
                         'version' => $image->version,
                         'alt' => $image->alt ?? null,
                     ]
@@ -287,8 +286,7 @@ class MobixSyncController extends Controller
                 'src' => $image->src,
                 'orjinal' => $image->orjinal,
                 'sort' => $image->sort,
-                'private' => $image->private,
-                'special' => $image->special,
+                'special' => 0,
                 'version' => $image->version,
                 'alt' => $image->alt ?? null,
                 'partition_key' => $image->partition_key,
@@ -373,7 +371,7 @@ class MobixSyncController extends Controller
                     'map_y' => $prodecer->map_y,
                     'product_count' => 0,
                     'special_product_count' => 0,
-                    'private' => $prodecer->private,
+                    'special' => 0,
                     'sort' => $prodecer->sort,
                 ]
             );
@@ -416,7 +414,7 @@ class MobixSyncController extends Controller
                         'news' => $product->news,
                         'news_date' => $product->news_date,
                         'explanation' => $product->explanation,
-                        'private' => $product->private,
+                        'special' => 0,
                         'image_count' => $product->image_count,
                         'delete_image_count' => $product->delete_image_count,
                         'stock_status' => $product->stock_status,
@@ -449,8 +447,7 @@ class MobixSyncController extends Controller
                             'src' => $image->src,
                             'orjinal' => $image->orjinal,
                             'sort' => $image->sort,
-                            'private' => $image->private,
-                            'special' => $image->special,
+                            'special' => 0,
                             'version' => $image->version,
                             'alt' => $image->alt ?? null,
                         ]
@@ -470,8 +467,7 @@ class MobixSyncController extends Controller
                         'src' => $sellerProductImage->src,
                         'orjinal' => $sellerProductImage->orjinal,
                         'sort' => $sellerProductImage->sort,
-                        'private' => $sellerProductImage->private,
-                        'special' => $sellerProductImage->special,
+                        'special' => 0,
                         'version' => $sellerProductImage->version,
                         'alt' => $sellerProductImage->alt,
                         'old_image' => [
@@ -485,8 +481,7 @@ class MobixSyncController extends Controller
                             'src' => $image->src,
                             'orjinal' => $image->orjinal,
                             'sort' => $image->sort,
-                            'private' => $image->private,
-                            'special' => $image->special,
+                            'special' => 0,
                             'partition_key' => $image->partition_key,
                         ],
                     ];
@@ -534,30 +529,22 @@ class MobixSyncController extends Controller
                 'tenant_id' => $sellerProdecer->tenant_id,
                 'prodecer_id' => $sellerProdecer->prodecer_id,
                 'product_count' => $sellerProdecer->product_count,
-                'special_product_count' => $sellerProdecer->special_product_count,
-                'private' => $sellerProdecer->private,
+                'special_product_count' => 0,
+                'special' => 0,
                 'sort' => $sellerProdecer->sort,
                 'old_prodecer' => [
                     'id' => $prodecer->id,
                     'tenant_id' => $prodecer->tenant_id,
                     'prodecer_id' => $prodecer->prodecer_id,
                     'product_count' => $prodecer->product_count,
-                    'special_product_count' => $prodecer->special_product_count,
-                    'private' => $prodecer->private,
+                    'special_product_count' =>0,
+                    'special' => 0,
                     'sort' => $prodecer->sort,
                 ],
                 'products' => $syncedProducts,
                 'products_count' => count($syncedProducts),
             ];
         }
-
-        Log::info('MobixSync: sync completed', [
-            'domain' => $domain,
-            'tenant_id' => $tenantId,
-            'prodecer_count' => count($syncedProdecers),
-            'product_count' => $totalProduct,
-            'image_count' => $totalImage,
-        ]);
 
         return [
             'success' => true,

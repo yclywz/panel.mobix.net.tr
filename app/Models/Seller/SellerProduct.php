@@ -36,7 +36,7 @@ class SellerProduct extends Model
         'news',
         'news_date',
         'explanation',
-        'private',
+        'special',
         'image_count',
         'delete_image_count',
         'stock_status',
