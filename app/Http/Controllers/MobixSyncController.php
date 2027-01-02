@@ -503,7 +503,7 @@ class MobixSyncController extends Controller
                     'image_count' => $sellerProduct->image_count,
                     'stock_status' => $sellerProduct->stock_status,
                     'statu' => $sellerProduct->statu,
-                    'private' => $sellerProduct->private,
+                    'special' => 0,
                     'old_product' => [
                         'id' => $product->id,
                         'tenant_id' => $product->tenant_id,
@@ -517,7 +517,7 @@ class MobixSyncController extends Controller
                         'image_count' => $product->image_count,
                         'stock_status' => $product->stock_status,
                         'statu' => $product->statu,
-                        'private' => $product->private,
+                        'special' => 0,
                     ],
                     'images' => $syncedImages,
                     'images_count' => count($syncedImages),
