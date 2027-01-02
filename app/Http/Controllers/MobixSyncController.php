@@ -109,7 +109,7 @@ class MobixSyncController extends Controller
                 'map_y' => $p->map_y,
                 'product_count' => $prodecer->product_count,
                 'special_product_count' => $prodecer->special_product_count,
-                'private' => $prodecer->private,
+                'special' => $prodecer->private,
                 'sort' => $prodecer->sort,
             ]
         );
@@ -172,7 +172,7 @@ class MobixSyncController extends Controller
                 'price' => $sellerProduct->price,
                 'currency' => $sellerProduct->currency,
                 'statu' => $sellerProduct->statu,
-                'private' => $sellerProduct->private,
+                'special' => $sellerProduct->private,
                 'old_product' => [
                     'id' => $product->id,
                     'name' => $product->name,
